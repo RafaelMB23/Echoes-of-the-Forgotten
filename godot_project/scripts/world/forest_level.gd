@@ -62,7 +62,8 @@ func _ready() -> void:
 		await get_tree().create_timer(1.0).timeout
 		# Vida/energia parciais so para a captura mostrar as barras.
 		hud.set_health(player.health.max_health * 0.62, player.health.max_health)
-		hud.set_energy(Warden.MAX_ENERGY * 0.45, Warden.MAX_ENERGY)
+		player.energy = Warden.MAX_ENERGY * 0.41
+		hud.set_energy(player.energy, Warden.MAX_ENERGY)
 		await get_tree().create_timer(0.95).timeout
 		get_viewport().get_texture().get_image().save_png("/tmp/echoes_game.png")
 		print("SCREENSHOT_GAME_OK")

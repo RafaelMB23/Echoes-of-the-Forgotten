@@ -35,6 +35,10 @@ repositorio foi preservado intacto.
   memoria que revela passagem, checkpoint.
 - `scripts/ui/` — menu principal, opcoes (layout da referencia), HUD,
   controles touch, tema visual compartilhado.
+- `scripts/ui/hud.gd` — HUD do Warden no design da foto do Rafael
+  (retrato ornamentado, HP vermelho, STAMINA ciano = Echo Energy do
+  jogo, tres gemas de fragmentos); arte-base gerada a partir da foto
+  dele em `assets/ui/hud_warden.png`, valores renderizados pelo Godot.
 - `scripts/save/save_manager.gd` — JSON em `user://`, tolerante a
   arquivo corrompido; `scripts/audio/audio_manager.gd` — buses
   Music/SFX e efeitos.
