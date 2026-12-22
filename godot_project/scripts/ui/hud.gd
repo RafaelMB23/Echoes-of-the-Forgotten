@@ -189,9 +189,23 @@ var _health_bar: OrnateBar
 var _energy_bar: OrnateBar
 var _message: Label
 var _fragments: Label
+var _banner: Panel
 
 func _ready() -> void:
 	layer = 9
+	# Painel translucido unico atras de retrato + barras + fragmentos,
+	# para o conjunto nao se misturar com o cenario.
+	var backdrop := Panel.new()
+	var bstyle := StyleBoxFlat.new()
+	bstyle.bg_color = Color(0.01, 0.03, 0.09, 0.42)
+	bstyle.border_color = Color(0.78, 0.60, 0.30, 0.35)
+	bstyle.set_border_width_all(1)
+	bstyle.set_corner_radius_all(18)
+	backdrop.add_theme_stylebox_override("panel", bstyle)
+	backdrop.position = Vector2(8, 6)
+	backdrop.size = Vector2(540, 138)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 	var portrait := TextureRect.new()
 	portrait.texture = load("res://assets/ui/hud_portrait.png")
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -206,23 +220,37 @@ func _ready() -> void:
 	add_child(ring)
 	_health_bar = OrnateBar.new()
 	_health_bar.setup(Color(0.32, 0.02, 0.06), Color(0.78, 0.08, 0.16), Color(1.0, 0.38, 0.42), Color(0.92, 0.10, 0.24), true)
-	_health_bar.position = Vector2(120, 26)
-	_health_bar.size = Vector2(396, 36)
+	_health_bar.position = Vector2(150, 26)
+	_health_bar.size = Vector2(380, 36)
 	add_child(_health_bar)
 	_energy_bar = OrnateBar.new()
 	_energy_bar.setup(Color(0.02, 0.10, 0.38), Color(0.05, 0.42, 0.95), Color(0.45, 0.90, 1.0), Color(0.15, 0.70, 1.0), false)
-	_energy_bar.position = Vector2(120, 70)
-	_energy_bar.size = Vector2(336, 27)
+	_energy_bar.position = Vector2(150, 70)
+	_energy_bar.size = Vector2(322, 27)
 	add_child(_energy_bar)
 	_fragments = UiTheme.make_label("✦ Fragmentos: 0", 20, UiTheme.CYAN)
-	_fragments.position = Vector2(128, 106)
+	_fragments.position = Vector2(154, 108)
 	add_child(_fragments)
-	_message = UiTheme.make_label("", 26, UiTheme.GOLD)
+	var banner := Panel.new()
+	var mstyle := StyleBoxFlat.new()
+	mstyle.bg_color = Color(0.01, 0.03, 0.09, 0.55)
+	mstyle.border_color = Color(0.78, 0.60, 0.30, 0.45)
+	mstyle.set_border_width_all(1)
+	mstyle.set_corner_radius_all(14)
+	banner.add_theme_stylebox_override("panel", mstyle)
+	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	banner.position = Vector2(-80, 16)
+	banner.size = Vector2(560, 76)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(banner)
+	_message = UiTheme.make_label("", 23, UiTheme.GOLD)
 	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_message.position = Vector2(-420, 140)
-	_message.size = Vector2(840, 44)
+	_message.position = Vector2(-70, 22)
+	_message.size = Vector2(540, 64)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_message)
+	_banner = banner
 
 func set_health(current: float, maximum: float) -> void:
 	_health_bar.set_value(current, maximum)
@@ -236,6 +264,9 @@ func set_fragments(count: int) -> void:
 func show_message(text: String, seconds: float = 3.5) -> void:
 	_message.text = text
 	_message.modulate.a = 1.0
+	_banner.modulate.a = 1.0
+	_banner.visible = true
 	var tween: Tween = create_tween()
 	tween.tween_interval(seconds)
 	tween.tween_property(_message, "modulate:a", 0.0, 0.8)
+	tween.parallel().tween_property(_banner, "modulate:a", 0.0, 0.8)

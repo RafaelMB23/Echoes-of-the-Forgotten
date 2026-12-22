@@ -55,7 +55,7 @@ func _ready() -> void:
 	_spawn_enemy(Vector2(3150, GROUND_Y - 4))
 	_build_fragment(Vector2(3950, GROUND_Y - 190))
 	_build_pause()
-	hud.show_message("The Forgotten Woods — encontre o Fragmento de Memória", 4.5)
+	hud.show_message("✦ A CRIPTA — The Forgotten Woods\nEncontre o Fragmento de Memória", 4.5)
 	if "--echoes-test" in OS.get_cmdline_user_args():
 		_run_self_test()
 	if "--echoes-screenshot-game" in OS.get_cmdline_user_args():
@@ -90,7 +90,10 @@ func _parallax_layer(path: String, motion: Vector2, offset_y: float, tint: Color
 	var sprite := Sprite2D.new()
 	sprite.texture = load(path)
 	sprite.centered = false
-	sprite.position = Vector2(0, offset_y)
+	# Cover: escala para cobrir a tela inteira (sem tile vertical nem emenda);
+	# a repeticao horizontal usa a largura ja escalada.
+	sprite.scale = Vector2(1.05, 1.05)
+	sprite.position = Vector2(-180, offset_y)
 	sprite.modulate = tint
 	layer.add_child(sprite)
 	$Parallax.add_child(layer)
@@ -101,7 +104,7 @@ func _build_parallax() -> void:
 	add_child(parallax)
 	# Fundo igual ao painel de gameplay da referencia (lua, ponte, ruinas,
 	# lanterna), recriado em alta resolucao a partir do recorte da foto.
-	_parallax_layer("res://assets/environments/forest_ref.jpg", Vector2(0.18, 0.06), -70.0, Color(0.88, 0.92, 1.0), 1920.0)
+	_parallax_layer("res://assets/environments/forest_ref.jpg", Vector2(0.15, 0.0), -190.0, Color(0.88, 0.92, 1.0), 2016.0)
 	# Plano proximo: silhuetas de galhos/raizes desenhadas
 	var near := ParallaxLayer.new()
 	near.motion_scale = Vector2(1.25, 0.4)
@@ -119,20 +122,67 @@ func _platform(rect: Rect2, moss: bool = true) -> StaticBody2D:
 	shape.shape = box
 	shape.position = rect.position + rect.size / 2.0
 	body.add_child(shape)
+	var tex: Texture2D = load("res://assets/environments/forest_ref.jpg")
+	var is_ground: bool = rect.size.y > 60.0
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	if is_ground:
+		# Chao: face do penhasco da arte (musgo no topo, pedra/rocha abaixo),
+		# UV continuo para nao virar faixa repetida sobre o cenario.
+		pts = PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
+			rect.position + rect.size, rect.position + Vector2(0, rect.size.y)])
+		var u0: float = fmod(absf(rect.position.x) * 0.33, 820.0)
+		uvs = PackedVector2Array([Vector2(u0, 598), Vector2(u0 + rect.size.x * 0.33, 598),
+			Vector2(u0 + rect.size.x * 0.33, 880), Vector2(u0, 880)])
+	else:
+		# Plataforma flutuante: ilha de pedra afunilada, recorte do penhasco
+		# direito da arte (topo com musgo, pedra antiga, raizes pendentes).
+		var x: float = rect.position.x
+		var y: float = rect.position.y
+		var w: float = rect.size.x
+		var h: float = rect.size.y
+		pts = PackedVector2Array([
+			Vector2(x, y), Vector2(x + w, y), Vector2(x + w - 14, y + h + 22),
+			Vector2(x + w * 0.62, y + h + 46), Vector2(x + w * 0.34, y + h + 34),
+			Vector2(x + 16, y + h + 18)])
+		uvs = PackedVector2Array([
+			Vector2(1310, 478), Vector2(1905, 478), Vector2(1870, 585),
+			Vector2(1660, 700), Vector2(1490, 650), Vector2(1345, 575)])
+		# Sombra suave sob a ilha
+		var shadow := Polygon2D.new()
+		var spts := PackedVector2Array()
+		for p in pts:
+			spts.append(p + Vector2(4, 10))
+		shadow.polygon = spts
+		shadow.color = Color(0, 0, 0.05, 0.18)
+		body.add_child(shadow)
 	var stone := Polygon2D.new()
-	stone.polygon = PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
-		rect.position + rect.size, rect.position + Vector2(0, rect.size.y)])
-	stone.texture = load("res://assets/environments/forest_ref.jpg")
+	stone.polygon = pts
+	stone.uv = uvs
+	stone.texture = tex
 	stone.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
-	stone.uv = PackedVector2Array([Vector2(rect.position.x * 0.5, 505), Vector2((rect.position.x + rect.size.x) * 0.5, 470),
-		Vector2((rect.position.x + rect.size.x) * 0.5, 505 + rect.size.y * 0.5), Vector2(rect.position.x * 0.5, 505 + rect.size.y * 0.5)])
-	stone.color = Color(0.95, 1.0, 1.05)
+	stone.color = Color(1.02, 1.04, 1.08)
+	if is_ground:
+		# Escurece para baixo: a face do penhasco some na sombra, sem emenda dura.
+		stone.vertex_colors = PackedColorArray([Color(1, 1, 1), Color(1, 1, 1),
+			Color(0.40, 0.46, 0.68), Color(0.40, 0.46, 0.68)])
 	body.add_child(stone)
-	var edge := Polygon2D.new()
-	edge.polygon = PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
-		rect.position + Vector2(rect.size.x, 7), rect.position + Vector2(0, 7)])
-	edge.color = Color(0.16, 0.40, 0.26, 0.55) if moss else Color(0.42, 0.34, 0.20, 0.55)
+	# Borda superior clara de musgo/pedra iluminada
+	if is_ground:
+		add_child(body)
+		return body
+	var edge := Line2D.new()
+	edge.points = PackedVector2Array([rect.position + Vector2(2, 2), rect.position + Vector2(rect.size.x - 2, 2)])
+	edge.width = 4.0
+	edge.default_color = Color(0.30, 0.62, 0.34, 0.75) if moss else Color(0.62, 0.54, 0.36, 0.75)
+	edge.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	edge.end_cap_mode = Line2D.LINE_CAP_ROUND
 	body.add_child(edge)
+	var rim := Line2D.new()
+	rim.points = PackedVector2Array([rect.position + Vector2(2, 7), rect.position + Vector2(rect.size.x - 2, 7)])
+	rim.width = 2.5
+	rim.default_color = Color(0.85, 1.0, 0.80, 0.22)
+	body.add_child(rim)
 	add_child(body)
 	return body
 
@@ -164,8 +214,8 @@ func _lantern(x: float, y: float) -> void:
 	light.energy = 0.9
 	add_child(light)
 	var post := Polygon2D.new()
-	post.polygon = PackedVector2Array([Vector2(x - 4, y), Vector2(x + 4, y), Vector2(x + 4, GROUND_Y), Vector2(x - 4, GROUND_Y)])
-	post.color = Color(0.08, 0.09, 0.14)
+	post.polygon = PackedVector2Array([Vector2(x - 3, y), Vector2(x + 3, y), Vector2(x + 3, GROUND_Y), Vector2(x - 3, GROUND_Y)])
+	post.color = Color(0.08, 0.09, 0.14, 0.55)
 	add_child(post)
 
 func _build_level_geometry() -> void:
@@ -184,7 +234,6 @@ func _build_level_geometry() -> void:
 	# Paredes das pontas
 	_platform(Rect2(-260, -300, 60, 1140), false)
 	_platform(Rect2(LEVEL_WIDTH, -300, 60, 1140), false)
-	_arch(220.0, "✦ A CRIPTA")
 	_arch(2450.0, "✦ PONTE DOS ECOS")
 	_arch(4320.0, "✦ ARENA SELADA")
 	for lx: float in [520.0, 1320.0, 2450.0, 3520.0, 4320.0]:
