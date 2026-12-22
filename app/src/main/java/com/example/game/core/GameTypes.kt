@@ -56,7 +56,9 @@ enum class GraphicsQuality(val maxParticles: Int, val drawGodRays: Boolean, val 
 
 enum class ZoneId {
     CRYPT,
+    CRYPT_UNDERGROUND,
     GLADE,
+    HIGH_CANOPY,
     RUINS,
     UNDERCRYPT,
     BOSS_SANCTUM,

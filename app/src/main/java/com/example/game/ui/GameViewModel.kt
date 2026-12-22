@@ -13,6 +13,7 @@ import com.example.game.core.GraphicsQuality
 import com.example.game.core.InputState
 import com.example.game.core.PlayerHudSnapshot
 import com.example.game.core.ScreenRoute
+import com.example.game.data.TraversalAbility
 import com.example.game.engine.GameSimulation
 import com.example.game.player.WardenEvent
 import com.example.game.save.SaveData
@@ -63,6 +64,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _victoryBossId = MutableStateFlow<String?>(null)
     val victoryBossId: StateFlow<String?> = _victoryBossId.asStateFlow()
+
+    private val _unlockedAbilityOverlay = MutableStateFlow<TraversalAbility?>(null)
+    val unlockedAbilityOverlay: StateFlow<TraversalAbility?> = _unlockedAbilityOverlay.asStateFlow()
 
     private val _hud = MutableStateFlow(simulation.buildHudSnapshot())
     val hud: StateFlow<PlayerHudSnapshot> = _hud.asStateFlow()
@@ -115,6 +119,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         simulation.onInteractActivated = {
             soundEngine.playShrineActivate()
         }
+        simulation.onAbilityUnlocked = { ability ->
+            simulation.clearInputs()
+            _unlockedAbilityOverlay.value = ability
+            refreshHudSnapshot()
+        }
         simulation.onBossIdEvent = { bossId, event ->
             when (event) {
                 BossEvent.Awakened, is BossEvent.PhaseChanged, BossEvent.Roar -> {
@@ -142,6 +151,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _settingsOpen.value = false
         _inventoryOpen.value = false
         _foundationModalOpen.value = false
+        _unlockedAbilityOverlay.value = null
         _route.value = ScreenRoute.PLAYING
     }
 
@@ -155,6 +165,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _inventoryOpen.value = false
         _bossVictoryOpen.value = false
         _victoryBossId.value = null
+        _unlockedAbilityOverlay.value = null
         _route.value = ScreenRoute.PLAYING
     }
 
@@ -162,6 +173,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.playUiClick()
         _bossVictoryOpen.value = false
         _victoryBossId.value = null
+        simulation.consumePendingWallClimbAbility()?.let { ability ->
+            simulation.clearInputs()
+            _unlockedAbilityOverlay.value = ability
+        }
+        refreshHudSnapshot()
+    }
+
+    fun dismissAbilityUnlock() {
+        soundEngine.playUiClick()
+        _unlockedAbilityOverlay.value = null
         refreshHudSnapshot()
     }
 
@@ -178,6 +199,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.playUiClick()
         _settingsOpen.value = false
         _inventoryOpen.value = false
+        _unlockedAbilityOverlay.value = null
         _route.value = ScreenRoute.PLAYING
     }
 
@@ -187,11 +209,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persistCurrentSave()
         _settingsOpen.value = false
         _inventoryOpen.value = false
+        _unlockedAbilityOverlay.value = null
         _route.value = ScreenRoute.MAIN_MENU
     }
 
     fun respawnAtCheckpoint() {
         soundEngine.playUiClick()
+        _unlockedAbilityOverlay.value = null
         simulation.respawnAtCheckpoint()
         _hud.value = simulation.buildHudSnapshot()
         _route.value = ScreenRoute.PLAYING

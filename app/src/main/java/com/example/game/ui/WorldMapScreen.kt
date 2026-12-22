@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -77,6 +78,7 @@ import com.example.game.core.AppLanguage
 import com.example.game.core.CodexStrings
 import com.example.game.core.GameStrings
 import com.example.game.core.ZoneId
+import com.example.game.data.TraversalAbility
 import com.example.game.save.SaveData
 import com.example.game.world.GameWorld
 import com.example.ui.theme.AbyssBlack
@@ -113,6 +115,8 @@ private data class MapRoomNode(
     val bossId: String? = null,
     val lockBadgeX: Float? = null,
     val lockBadgeY: Float? = null,
+    val requiredAbility: TraversalAbility? = null,
+    val gateId: String? = null,
 )
 
 /**
@@ -127,11 +131,28 @@ private val MAP_ROOM_NODES: List<MapRoomNode> = listOf(
         fogPatches = listOf(
             FogPatch(0.244f, 0.503f, 0.088f, 0.115f),
             FogPatch(0.252f, 0.305f, 0.068f, 0.095f),
-            FogPatch(0.275f, 0.725f, 0.118f, 0.165f),
         ),
         checkpointId = "shrine_crypt",
         checkpointX = 0.252f,
         checkpointY = 0.305f,
+    ),
+    MapRoomNode(
+        zoneId = ZoneId.CRYPT_UNDERGROUND,
+        markerX = 0.275f,
+        markerY = 0.725f,
+        fogPatches = listOf(
+            FogPatch(0.275f, 0.725f, 0.118f, 0.160f),
+        ),
+        checkpointId = "shrine_crypt_depths",
+        checkpointX = 0.215f,
+        checkpointY = 0.745f,
+        memoryId = "memory_crypt_depths",
+        memoryX = 0.305f,
+        memoryY = 0.700f,
+        lockBadgeX = 0.275f,
+        lockBadgeY = 0.725f,
+        requiredAbility = TraversalAbility.DOWN_STRIKE,
+        gateId = "breakable_crypt_floor",
     ),
     MapRoomNode(
         zoneId = ZoneId.GLADE,
@@ -140,11 +161,28 @@ private val MAP_ROOM_NODES: List<MapRoomNode> = listOf(
         fogPatches = listOf(
             FogPatch(0.452f, 0.453f, 0.085f, 0.116f),
             FogPatch(0.352f, 0.468f, 0.072f, 0.088f),
-            FogPatch(0.335f, 0.285f, 0.074f, 0.105f),
         ),
         memoryId = "memory_balcony",
         memoryX = 0.452f,
         memoryY = 0.402f,
+    ),
+    MapRoomNode(
+        zoneId = ZoneId.HIGH_CANOPY,
+        markerX = 0.355f,
+        markerY = 0.275f,
+        fogPatches = listOf(
+            FogPatch(0.345f, 0.275f, 0.095f, 0.100f),
+        ),
+        checkpointId = "shrine_canopy",
+        checkpointX = 0.335f,
+        checkpointY = 0.280f,
+        memoryId = "memory_canopy",
+        memoryX = 0.388f,
+        memoryY = 0.268f,
+        lockBadgeX = 0.355f,
+        lockBadgeY = 0.275f,
+        requiredAbility = TraversalAbility.WALL_CLIMB,
+        gateId = "door_canopy_wall",
     ),
     MapRoomNode(
         zoneId = ZoneId.RUINS,
@@ -178,6 +216,8 @@ private val MAP_ROOM_NODES: List<MapRoomNode> = listOf(
         bossId = BossGuardian.BOSS_ID,
         lockBadgeX = 0.580f,
         lockBadgeY = 0.433f,
+        requiredAbility = TraversalAbility.SPECTRAL_DASH,
+        gateId = "door_ruins_dash",
     ),
     MapRoomNode(
         zoneId = ZoneId.SUNKEN_BELFRY,
@@ -192,6 +232,8 @@ private val MAP_ROOM_NODES: List<MapRoomNode> = listOf(
         memoryId = "memory_belfry_bell",
         memoryX = 0.524f,
         memoryY = 0.214f,
+        requiredAbility = TraversalAbility.WALL_CLIMB,
+        gateId = "door_belfry_wall",
     ),
     MapRoomNode(
         zoneId = ZoneId.BELFRY_ARENA,
@@ -376,19 +418,47 @@ fun ParchmentWorldMapOverlay(
                     }
                 }
 
+                // Shortcut routes connecting distant zones (glow cyan once opened)
+                val depthsDiscovered = ZoneId.CRYPT_UNDERGROUND.name in saveData.discoveredZoneIds || ZoneId.UNDERCRYPT.name in saveData.discoveredZoneIds
+                val depthsShortcutOpen = "door_depths_shortcut" in saveData.openedRuneDoors
+                if (depthsDiscovered || depthsShortcutOpen) {
+                    drawShortcutRoute(
+                        start = Offset(0.275f * w, 0.725f * h),
+                        end = Offset(0.505f * w, 0.805f * h),
+                        opened = depthsShortcutOpen,
+                        pulse = breathe,
+                    )
+                }
+                val canopyDiscovered = ZoneId.HIGH_CANOPY.name in saveData.discoveredZoneIds
+                val canopyShortcutOpen = "door_canopy_shortcut" in saveData.openedRuneDoors
+                if (canopyDiscovered || canopyShortcutOpen) {
+                    drawShortcutRoute(
+                        start = Offset(0.355f * w, 0.275f * h),
+                        end = Offset(0.449f * w, 0.640f * h),
+                        opened = canopyShortcutOpen,
+                        pulse = breathe,
+                    )
+                }
+
                 // Locked-region padlock badges matching LEGENDA -> "Região Bloqueada"
                 for (node in MAP_ROOM_NODES) {
                     val lx = node.lockBadgeX ?: continue
                     val ly = node.lockBadgeY ?: continue
                     val discovered = node.zoneId.name in saveData.discoveredZoneIds || node.zoneId == playerZone
+                    val reqMissing = node.requiredAbility != null && node.requiredAbility.id !in saveData.unlockedAbilities
+                    val gateClosed = node.gateId != null && node.gateId !in saveData.openedRuneDoors
                     val isLocked = when (node.zoneId) {
-                        ZoneId.BOSS_SANCTUM -> !discovered && !guardianDefeated
+                        ZoneId.CRYPT_UNDERGROUND -> !discovered && (reqMissing || gateClosed)
+                        ZoneId.HIGH_CANOPY -> !discovered && (reqMissing || gateClosed)
+                        ZoneId.BOSS_SANCTUM -> !discovered && !guardianDefeated && (reqMissing || gateClosed)
                         ZoneId.BELFRY_ARENA -> !guardianDefeated && !discovered
                         else -> false
                     }
-                    if (isLocked && node.zoneId != objectiveZone) {
+                    if (isLocked) {
+                        val badgeOffsetX = if (node.zoneId == objectiveZone) 0.036f else 0f
+                        val badgeOffsetY = if (node.zoneId == objectiveZone) -0.028f else 0f
                         drawLockBadge(
-                            center = Offset(lx * w, ly * h),
+                            center = Offset((lx + badgeOffsetX) * w, (ly + badgeOffsetY) * h),
                             badgeSize = h * 0.036f,
                         )
                     }
@@ -599,7 +669,26 @@ fun ParchmentWorldMapOverlay(
                                         )
                                     }
                                 }
-                                if (selectedZone == null) {
+                                val reqAbility = inspectedNode.requiredAbility
+                                val gateStillClosed = inspectedNode.gateId != null && inspectedNode.gateId !in saveData.openedRuneDoors
+                                val shortcutOpened = when (inspectedZone) {
+                                    ZoneId.CRYPT_UNDERGROUND -> "door_depths_shortcut" in saveData.openedRuneDoors
+                                    ZoneId.HIGH_CANOPY -> "door_canopy_shortcut" in saveData.openedRuneDoors
+                                    else -> false
+                                }
+                                if (reqAbility != null && (reqAbility.id !in saveData.unlockedAbilities || (!inspectedDiscovered && gateStillClosed))) {
+                                    Text(
+                                        text = "${codex.mapRequiresPrefix}: ${reqAbility.subtitle(language)} · ${reqAbility.unlockHint(language)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.8.sp),
+                                        color = EmberGold.copy(alpha = 0.92f),
+                                    )
+                                } else if (shortcutOpened) {
+                                    Text(
+                                        text = "✦ ${codex.mapShortcutLabel}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.8.sp),
+                                        color = VitalMint.copy(alpha = 0.90f),
+                                    )
+                                } else if (selectedZone == null) {
                                     Text(
                                         text = codex.mapTapHint,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
@@ -627,12 +716,40 @@ private fun formatRoomTitle(
     codex: com.example.game.core.CodexLocalizedCopy,
 ): String = when (zoneId) {
     ZoneId.CRYPT -> strings.zoneCrypt
+    ZoneId.CRYPT_UNDERGROUND -> strings.zoneCryptUnderground
     ZoneId.GLADE -> "${codex.mapAliasGlade} · ${strings.zoneGlade}"
+    ZoneId.HIGH_CANOPY -> strings.zoneHighCanopy
     ZoneId.RUINS -> "${codex.mapAliasRuins} · ${strings.zoneRuins}"
     ZoneId.UNDERCRYPT -> strings.zoneUndercrypt
     ZoneId.BOSS_SANCTUM -> "${codex.mapAliasSanctum} · ${strings.zoneBossSanctum}"
     ZoneId.SUNKEN_BELFRY -> strings.zoneSunkenBelfry
     ZoneId.BELFRY_ARENA -> strings.zoneBelfryArena
+}
+
+private fun DrawScope.drawShortcutRoute(
+    start: Offset,
+    end: Offset,
+    opened: Boolean,
+    pulse: Float,
+) {
+    val lineColor = if (opened) {
+        EchoCyan.copy(alpha = 0.72f * pulse)
+    } else {
+        BronzeBorder.copy(alpha = 0.36f)
+    }
+    drawLine(
+        color = lineColor,
+        start = start,
+        end = end,
+        strokeWidth = if (opened) 2.4f else 1.5f,
+        cap = StrokeCap.Round,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(9f, 7f), 0f),
+    )
+    if (opened) {
+        val mid = Offset((start.x + end.x) * 0.5f, (start.y + end.y) * 0.5f)
+        drawCircle(EchoCyan.copy(alpha = 0.4f), radius = 5.5f, center = mid)
+        drawCircle(MoonIvory, radius = 2.4f, center = mid)
+    }
 }
 
 private fun DrawScope.drawFogVeil(center: Offset, radiusX: Float, radiusY: Float) {

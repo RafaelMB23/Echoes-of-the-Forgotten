@@ -254,6 +254,7 @@ fun GameScreen(
                         memoryShiftActive = simulation.isMemoryShiftActive,
                         bossGateOpen = simulation.boss.isDefeated,
                         sprites = spriteAtlas,
+                        openedRuneDoorIds = simulation.saveData.openedRuneDoors,
                     )
 
                     // Render Enemies
@@ -471,7 +472,7 @@ fun GameScreen(
             TouchControlsOverlay(
                 settings = settings,
                 nearbyInteractPrompt = hud.nearbyInteractPrompt,
-                dashReady = hud.dashCooldown <= 0.01f,
+                dashReady = ("spectral_dash" in hud.unlockedAbilities) && hud.dashCooldown <= 0.01f,
                 parryReady = hud.parryCooldown <= 0.01f,
                 echoReady = hud.echoEnergy >= GameConfig.SPECIAL_ECHO_COST,
                 canHeal = hud.echoEnergy >= GameConfig.HEAL_ECHO_COST && hud.hp < hud.maxHp,

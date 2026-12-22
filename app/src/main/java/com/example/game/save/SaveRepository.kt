@@ -26,6 +26,8 @@ data class SaveData(
     val unlockedSkillIds: Set<String> = emptySet(),
     val discoveredZoneIds: Set<String> = setOf("CRYPT"),
     val enemyKillCounts: Map<String, Int> = emptyMap(),
+    val unlockedAbilities: Set<String> = emptySet(),
+    val openedRuneDoors: Set<String> = emptySet(),
 ) {
     fun toJson(): String {
         val root = JSONObject()
@@ -50,6 +52,8 @@ data class SaveData(
         val kills = JSONObject()
         enemyKillCounts.forEach { (k, v) -> kills.put(k, v) }
         root.put("enemyKillCounts", kills)
+        root.put("unlockedAbilities", JSONArray(unlockedAbilities.toList()))
+        root.put("openedRuneDoors", JSONArray(openedRuneDoors.toList()))
         return root.toString(2)
     }
 
@@ -108,7 +112,7 @@ data class SaveData(
                 version = obj.optInt("version", 1),
                 checkpointId = obj.optString("checkpointId", "shrine_crypt"),
                 checkpointX = obj.optDouble("checkpointX", 340.0).toFloat().coerceIn(80f, 6950f),
-                checkpointY = obj.optDouble("checkpointY", 754.0).toFloat().coerceIn(120f, 1020f),
+                checkpointY = obj.optDouble("checkpointY", 754.0).toFloat().coerceIn(120f, 1180f),
                 equippedWeaponId = if (weaponId in unlockedWeapons) weaponId else "blade_ancestral",
                 unlockedWeaponIds = unlockedWeapons,
                 equippedRelicIds = equippedRelics,
@@ -122,6 +126,8 @@ data class SaveData(
                 unlockedSkillIds = readStringSet("unlockedSkillIds", emptySet()),
                 discoveredZoneIds = discoveredZones,
                 enemyKillCounts = kills,
+                unlockedAbilities = readStringSet("unlockedAbilities", emptySet()),
+                openedRuneDoors = readStringSet("openedRuneDoors", emptySet()),
             )
         }.getOrNull()
     }

@@ -113,9 +113,37 @@ object ZoneAtmosphereLibrary {
         vignetteAlpha = 0.58f,
     )
 
+    val CRYPT_UNDERGROUND = ZoneAtmospherePalette(
+        skyTint = Color(0xFF040910),
+        fogColor = Color(0xFF0D2330),
+        fogAlpha = 0.42f,
+        godRayColor = Color(0xFF4ADAD8),
+        godRayAlpha = 0.050f,
+        sporeColor = Color(0xFF68E8DF),
+        hasMoon = false,
+        rainIntensity = 0.18f,
+        leafIntensity = 0f,
+        vignetteAlpha = 0.66f,
+    )
+
+    val HIGH_CANOPY = ZoneAtmospherePalette(
+        skyTint = Color(0xFF0C2029),
+        fogColor = Color(0xFF1A4244),
+        fogAlpha = 0.24f,
+        godRayColor = Color(0xFF9DF2FF),
+        godRayAlpha = 0.145f,
+        sporeColor = Color(0xFF99F6E4),
+        hasMoon = true,
+        rainIntensity = 0f,
+        leafIntensity = 0.92f,
+        vignetteAlpha = 0.36f,
+    )
+
     fun forZone(zone: ZoneId): ZoneAtmospherePalette = when (zone) {
         ZoneId.CRYPT -> CRYPT
+        ZoneId.CRYPT_UNDERGROUND -> CRYPT_UNDERGROUND
         ZoneId.GLADE -> GLADE
+        ZoneId.HIGH_CANOPY -> HIGH_CANOPY
         ZoneId.RUINS -> RUINS
         ZoneId.UNDERCRYPT -> UNDERCRYPT
         ZoneId.BOSS_SANCTUM -> BOSS_SANCTUM

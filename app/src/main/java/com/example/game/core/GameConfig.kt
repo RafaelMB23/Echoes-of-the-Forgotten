@@ -73,9 +73,15 @@ object GameConfig {
     const val CAMERA_VERTICAL_DEADZONE = 44f
     const val CAMERA_TARGET_OFFSET_Y = -68f
 
-    // World bounds (The Forgotten Woods + Rootbound Sanctum + Sunken Belfry + Bell Arena)
+    // Wall climb / slide / wall-jump
+    const val WALL_SLIDE_MAX_SPEED = 140f
+    const val WALL_JUMP_VELOCITY_X = 345f
+    const val WALL_JUMP_VELOCITY_Y = -548f
+    const val WALL_JUMP_LOCK_TIME = 0.14f
+
+    // World bounds (The Forgotten Woods + Rootbound Sanctum + Sunken Belfry + Catacombs + Canopy)
     const val WORLD_WIDTH = 7200f
-    const val WORLD_HEIGHT = 1080f
+    const val WORLD_HEIGHT = 1220f
 
     // Spawn point (Cripta dos Esquecidos)
     const val SPAWN_X = 240f

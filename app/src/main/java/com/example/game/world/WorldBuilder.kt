@@ -15,63 +15,93 @@ object WorldBuilder {
     fun buildForgottenWoods(): GameWorld {
         val platforms = listOf(
             // --- Outer boundary walls & ceiling ---
-            WorldPlatform("wall_left", RectF2D(-80f, 0f, 40f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
-            WorldPlatform("wall_right", RectF2D(GameConfig.WORLD_WIDTH - 40f, 0f, GameConfig.WORLD_WIDTH + 80f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("wall_left", RectF2D(-80f, 0f, 40f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("wall_right", RectF2D(GameConfig.WORLD_WIDTH - 40f, 0f, GameConfig.WORLD_WIDTH + 80f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
 
-            // --- ZONE 1: CRIPTA DOS ESQUECIDOS (0 .. 1100) ---
+            // --- ZONE 1: CRIPTA DOS ESQUECIDOS (0 .. 1140) ---
             WorldPlatform("crypt_ceiling", RectF2D(0f, 0f, 880f, 220f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, hasHangingVines = true),
-            WorldPlatform("crypt_floor_main", RectF2D(0f, 760f, 1180f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            WorldPlatform("crypt_floor_west", RectF2D(0f, 760f, 615f, 804f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            // Cracked stone floor shattered ONLY by DOWN_STRIKE (leads to Catacumbas Inferiores!)
+            WorldPlatform("breakable_crypt_floor", RectF2D(615f, 760f, 755f, 804f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, breakableByDownStrike = true),
+            WorldPlatform("crypt_floor_east", RectF2D(755f, 760f, 1180f, 804f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
             WorldPlatform("crypt_step_1", RectF2D(580f, 675f, 760f, 712f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = true),
             WorldPlatform("crypt_step_2", RectF2D(760f, 590f, 940f, 626f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true),
             WorldPlatform("crypt_upper_alcove", RectF2D(210f, 505f, 500f, 540f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = true, hasHangingVines = true),
 
-            // --- ZONE 2: CLAREIRA NEBULOSA (1100 .. 2480) ---
-            WorldPlatform("glade_floor_west", RectF2D(1180f, 795f, 1620f, 1120f), SurfaceMaterial.MOSSY_ROCK, hasMoss = true),
+            // --- ZONE 1B: CATACUMBAS INFERIORES (NEW — gated by cracked floor + DOWN_STRIKE) ---
+            WorldPlatform("crypt_depths_wall_w", RectF2D(0f, 804f, 110f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("crypt_depths_floor", RectF2D(100f, 1075f, 1490f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            WorldPlatform("crypt_depths_escape_1", RectF2D(535f, 975f, 670f, 1008f), SurfaceMaterial.MOSSY_ROCK, isOneWay = true, hasMoss = true),
+            WorldPlatform("crypt_depths_escape_2", RectF2D(695f, 880f, 830f, 912f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true),
+            WorldPlatform("crypt_depths_bridge", RectF2D(1470f, 1020f, 1590f, 1062f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true),
+            // Permanent shortcut gate linking Catacumbas Inferiores <-> Galeria Subterrânea
+            WorldPlatform("door_depths_shortcut", RectF2D(1450f, 905f, 1488f, 1075f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, isShortcutGate = true),
+
+            // --- ZONE 2: CLAREIRA NEBULOSA (1140 .. 2480) ---
+            // Floor stops at y=905 so Catacumbas <-> Undercrypt shortcut tunnel runs underneath!
+            WorldPlatform("glade_floor_west", RectF2D(1180f, 795f, 1580f, 905f), SurfaceMaterial.MOSSY_ROCK, hasMoss = true),
             // Gap to encourage jumping down into undercrypt OR leaping across ancient roots
             WorldPlatform("glade_root_bridge_1", RectF2D(1685f, 745f, 1890f, 780f), SurfaceMaterial.ANCIENT_ROOT, isOneWay = true, hasMoss = true, hasHangingVines = true),
-            WorldPlatform("glade_floor_east", RectF2D(1960f, 770f, 2480f, 1120f), SurfaceMaterial.MOSSY_ROCK, hasMoss = true),
+            WorldPlatform("glade_floor_east", RectF2D(1960f, 770f, 2480f, 1240f), SurfaceMaterial.MOSSY_ROCK, hasMoss = true),
             // Elevated double-jump vertical terrace sequence
             WorldPlatform("glade_ledge_low", RectF2D(1210f, 620f, 1410f, 654f), SurfaceMaterial.MOSSY_ROCK, isOneWay = true, hasMoss = true),
             WorldPlatform("glade_ledge_mid", RectF2D(1465f, 500f, 1730f, 534f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true, hasHangingVines = true),
             WorldPlatform("glade_memory_balcony", RectF2D(1795f, 390f, 2130f, 430f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = true, hasHangingVines = true),
             WorldPlatform("glade_ledge_east", RectF2D(2195f, 575f, 2410f, 610f), SurfaceMaterial.ANCIENT_ROOT, isOneWay = true, hasMoss = true),
 
+            // --- SHEER WALL CLIMB SHAFT -> COPA ESQUECIDA (requires WALL_CLIMB) ---
+            WorldPlatform("canopy_wall_left", RectF2D(2120f, 170f, 2158f, 465f), SurfaceMaterial.ANCIENT_ROOT, hasMoss = true, isClimbableWall = true),
+            WorldPlatform("canopy_wall_right", RectF2D(2305f, 255f, 2343f, 560f), SurfaceMaterial.ANCIENT_ROOT, hasMoss = true, isClimbableWall = true),
+            // Rune-sealed door guarding the vertical wall-climb entry
+            WorldPlatform("door_canopy_wall", RectF2D(2158f, 390f, 2305f, 428f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, requiredAbility = "wall_climb"),
+
+            // --- ZONE 2B: COPA ESQUECIDA (NEW — gated by tall sheer wall + WALL_CLIMB) ---
+            WorldPlatform("canopy_floor_west", RectF2D(2305f, 255f, 2720f, 296f), SurfaceMaterial.ANCIENT_ROOT, hasMoss = true, hasHangingVines = true),
+            WorldPlatform("canopy_bridge_mid", RectF2D(2790f, 235f, 3040f, 268f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true, hasHangingVines = true),
+            WorldPlatform("canopy_floor_east", RectF2D(3095f, 245f, 3360f, 288f), SurfaceMaterial.CRYPT_STONE, hasMoss = true, hasHangingVines = true),
+            // Permanent shortcut drop-down gate back to Ruínas Ancestrais
+            WorldPlatform("door_canopy_shortcut", RectF2D(3280f, 120f, 3318f, 245f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, isShortcutGate = true),
+
             // --- ZONE 3: RUÍNAS ANCESTRAIS (2480 .. 3840) ---
-            WorldPlatform("ruins_pillar_base", RectF2D(2480f, 725f, 2750f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
-            // Wide dash gap across sunken abyss
-            WorldPlatform("ruins_mid_island", RectF2D(2880f, 685f, 3150f, 1120f), SurfaceMaterial.RUIN_BRIDGE, hasMoss = true, hasHangingVines = true),
-            WorldPlatform("ruins_high_arch", RectF2D(2610f, 520f, 2835f, 554f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true),
-            WorldPlatform("ruins_sanctum_floor", RectF2D(3280f, 655f, 3840f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            WorldPlatform("ruins_pillar_base", RectF2D(2480f, 725f, 2750f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            // Wide chasm (240px) designed for DOUBLE_JUMP + SPECTRAL_DASH
+            WorldPlatform("ruins_mid_island", RectF2D(2990f, 685f, 3230f, 1240f), SurfaceMaterial.RUIN_BRIDGE, hasMoss = true, hasHangingVines = true),
+            WorldPlatform("ruins_high_arch", RectF2D(2610f, 520f, 2855f, 554f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = true),
+            WorldPlatform("ruins_sanctum_floor", RectF2D(3280f, 655f, 3840f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
             WorldPlatform("ruins_sanctum_ledge", RectF2D(3390f, 515f, 3695f, 550f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = true, hasHangingVines = true),
+            // Rune-sealed door guarding Sanctum approach (requires SPECTRAL_DASH)
+            WorldPlatform("door_ruins_dash", RectF2D(3318f, 410f, 3356f, 655f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, requiredAbility = "spectral_dash"),
 
             // --- ZONE 5: SANTUÁRIO DAS RAÍZES (BOSS ARENA: 3840 .. 4960) ---
-            WorldPlatform("boss_arena_floor", RectF2D(3840f, 655f, 4960f, 1120f), SurfaceMaterial.ANCIENT_ROOT, hasMoss = true),
+            WorldPlatform("boss_arena_floor", RectF2D(3840f, 655f, 4960f, 1240f), SurfaceMaterial.ANCIENT_ROOT, hasMoss = true),
             WorldPlatform("boss_arena_ledge_left", RectF2D(3985f, 505f, 4155f, 538f), SurfaceMaterial.ANCIENT_ROOT, isOneWay = true, hasMoss = true, hasHangingVines = true),
             WorldPlatform("boss_arena_ledge_right", RectF2D(4585f, 505f, 4755f, 538f), SurfaceMaterial.ANCIENT_ROOT, isOneWay = true, hasMoss = true, hasHangingVines = true),
 
             // --- ZONE 6: CAMPANÁRIO AFUNDADO (4960 .. 6080) ---
-            WorldPlatform("belfry_floor_west", RectF2D(4960f, 655f, 5400f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
-            WorldPlatform("belfry_bridge_mid", RectF2D(5485f, 635f, 5785f, 1120f), SurfaceMaterial.RUIN_BRIDGE, hasMoss = false, hasHangingVines = true),
-            WorldPlatform("belfry_floor_east", RectF2D(5845f, 655f, 6080f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("belfry_floor_west", RectF2D(4960f, 655f, 5400f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("belfry_bridge_mid", RectF2D(5485f, 635f, 5785f, 1240f), SurfaceMaterial.RUIN_BRIDGE, hasMoss = false, hasHangingVines = true),
+            WorldPlatform("belfry_floor_east", RectF2D(5845f, 655f, 6080f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
             WorldPlatform("belfry_ledge_1", RectF2D(5125f, 515f, 5315f, 548f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false),
             WorldPlatform("belfry_ledge_2", RectF2D(5420f, 420f, 5630f, 452f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = false),
             WorldPlatform("belfry_ledge_secret_high", RectF2D(5780f, 345f, 6010f, 378f), SurfaceMaterial.CRYPT_STONE, isOneWay = true, hasMoss = false),
             WorldPlatform("belfry_ledge_east", RectF2D(5840f, 510f, 6025f, 542f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false),
+            // Rune-sealed door guarding upper Belfry secret blade (requires WALL_CLIMB)
+            WorldPlatform("door_belfry_wall", RectF2D(5742f, 210f, 5780f, 378f), SurfaceMaterial.CRYPT_STONE, hasMoss = false, requiredAbility = "wall_climb"),
 
             // --- ZONE 7: ARENA DO SINO (BOSS II: 6080 .. 7200) ---
-            WorldPlatform("belfry_arena_floor", RectF2D(6080f, 655f, 7200f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
+            WorldPlatform("belfry_arena_floor", RectF2D(6080f, 655f, 7200f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = false),
             WorldPlatform("belfry_arena_ledge_left", RectF2D(6260f, 505f, 6430f, 538f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false),
             WorldPlatform("belfry_arena_ledge_right", RectF2D(6840f, 505f, 7010f, 538f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false),
 
             // --- ZONE 4: GALERIA SUBTERRÂNEA (Shortcut below Clareira) ---
-            WorldPlatform("undercrypt_floor", RectF2D(1580f, 985f, 2000f, 1120f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
+            WorldPlatform("undercrypt_floor", RectF2D(1580f, 985f, 2000f, 1240f), SurfaceMaterial.CRYPT_STONE, hasMoss = true),
             WorldPlatform("undercrypt_step_left", RectF2D(1615f, 895f, 1740f, 926f), SurfaceMaterial.MOSSY_ROCK, isOneWay = true, hasMoss = true),
             WorldPlatform("undercrypt_step_right", RectF2D(1845f, 880f, 1965f, 912f), SurfaceMaterial.MOSSY_ROCK, isOneWay = true, hasMoss = true),
 
             // --- ETHEREAL MEMORY-SHIFT BRIDGES (revealed only during Reality Shift!) ---
             WorldPlatform("mem_bridge_glade_1", RectF2D(2145f, 365f, 2325f, 392f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
             WorldPlatform("mem_bridge_glade_secret", RectF2D(2355f, 325f, 2565f, 355f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
-            WorldPlatform("mem_bridge_ruins_chasm", RectF2D(2760f, 690f, 2875f, 718f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
+            WorldPlatform("mem_bridge_ruins_chasm", RectF2D(2760f, 690f, 2975f, 718f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
             WorldPlatform("mem_bridge_belfry_1", RectF2D(5645f, 385f, 5770f, 412f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
             WorldPlatform("mem_bridge_belfry_2", RectF2D(5390f, 625f, 5495f, 652f), SurfaceMaterial.RUIN_BRIDGE, isOneWay = true, hasMoss = false, isMemoryOnly = true),
         )
@@ -169,6 +199,80 @@ object WorldBuilder {
                 y = 655f,
                 radius = 76f,
                 rewardId = "relic_warden_bell",
+            ),
+            // --- METROIDVANIA ABILITY ALTARS ---
+            // 1. Pulo Duplo (reachable with single jump only in Clareira Nebulosa)
+            WorldInteractable(
+                id = "altar_double_jump",
+                type = InteractableType.ABILITY_ALTAR,
+                x = 1495f,
+                y = 795f,
+                radius = 84f,
+                rewardId = "double_jump",
+            ),
+            // 2. Dash Espectral (requires Pulo Duplo to reach Ruins High Arch)
+            WorldInteractable(
+                id = "altar_spectral_dash",
+                type = InteractableType.ABILITY_ALTAR,
+                x = 2795f,
+                y = 520f,
+                radius = 84f,
+                rewardId = "spectral_dash",
+            ),
+            // 4. Golpe Descendente / Pogo (inside new HIGH_CANOPY zone, requires WALL_CLIMB)
+            WorldInteractable(
+                id = "altar_down_strike",
+                type = InteractableType.ABILITY_ALTAR,
+                x = 3210f,
+                y = 245f,
+                radius = 84f,
+                rewardId = "down_strike",
+            ),
+            // --- CATACUMBAS INFERIORES (NEW ZONE) CHECKPOINT, MEMORY & RELIC ---
+            WorldInteractable(
+                id = "shrine_crypt_depths",
+                type = InteractableType.SHRINE_CHECKPOINT,
+                x = 340f,
+                y = 1075f,
+                radius = 84f,
+            ),
+            WorldInteractable(
+                id = "memory_crypt_depths",
+                type = InteractableType.MEMORY_FRAGMENT,
+                x = 205f,
+                y = 1075f,
+                radius = 82f,
+            ),
+            WorldInteractable(
+                id = "chest_depths_prism",
+                type = InteractableType.RELIC_CHEST,
+                x = 1235f,
+                y = 1075f,
+                radius = 78f,
+                rewardId = "relic_depths_prism",
+            ),
+            // --- COPA ESQUECIDA (NEW ZONE) CHECKPOINT, MEMORY & RELIC ---
+            WorldInteractable(
+                id = "shrine_canopy",
+                type = InteractableType.SHRINE_CHECKPOINT,
+                x = 2445f,
+                y = 255f,
+                radius = 84f,
+            ),
+            WorldInteractable(
+                id = "memory_canopy",
+                type = InteractableType.MEMORY_FRAGMENT,
+                x = 2635f,
+                y = 255f,
+                radius = 82f,
+            ),
+            WorldInteractable(
+                id = "chest_canopy_feather",
+                type = InteractableType.RELIC_CHEST,
+                x = 2915f,
+                y = 235f,
+                radius = 78f,
+                rewardId = "relic_canopy_feather",
             ),
         )
 
@@ -301,30 +405,47 @@ object WorldBuilder {
             LightSource(6215f, 595f, 250f, isCyan = false, intensity = 1.1f, flickerSeed = 19.1f),
             LightSource(6640f, 510f, 380f, isCyan = true, intensity = 1.2f, flickerSeed = 20.4f),
             LightSource(7055f, 595f, 250f, isCyan = false, intensity = 1.1f, flickerSeed = 21.3f),
+            // New zones: Catacumbas Inferiores & Copa Esquecida
+            LightSource(340f, 1015f, 230f, isCyan = true, intensity = 1.05f, flickerSeed = 22.1f),
+            LightSource(685f, 775f, 145f, isCyan = true, intensity = 0.85f, flickerSeed = 22.9f),
+            LightSource(1235f, 1015f, 190f, isCyan = false, intensity = 0.95f, flickerSeed = 23.4f),
+            LightSource(2445f, 195f, 240f, isCyan = true, intensity = 1.1f, flickerSeed = 24.1f),
+            LightSource(2915f, 175f, 200f, isCyan = false, intensity = 0.9f, flickerSeed = 25.0f),
+            LightSource(3210f, 185f, 240f, isCyan = true, intensity = 1.15f, flickerSeed = 25.7f),
+            LightSource(1495f, 735f, 190f, isCyan = true, intensity = 1.05f, flickerSeed = 26.2f),
+            LightSource(2795f, 460f, 200f, isCyan = true, intensity = 1.05f, flickerSeed = 26.9f),
         )
 
         val zones = listOf(
-            ZoneVolume(ZoneId.CRYPT, RectF2D(0f, 0f, 1140f, 1120f)),
-            ZoneVolume(ZoneId.UNDERCRYPT, RectF2D(1500f, 820f, 2060f, 1120f)),
-            ZoneVolume(ZoneId.GLADE, RectF2D(1140f, 0f, 2480f, 1120f)),
-            ZoneVolume(ZoneId.RUINS, RectF2D(2480f, 0f, 3840f, 1120f)),
-            ZoneVolume(ZoneId.BOSS_SANCTUM, RectF2D(3840f, 0f, 4960f, 1120f)),
-            ZoneVolume(ZoneId.SUNKEN_BELFRY, RectF2D(4960f, 0f, 6080f, 1120f)),
-            ZoneVolume(ZoneId.BELFRY_ARENA, RectF2D(6080f, 0f, GameConfig.WORLD_WIDTH, 1120f)),
+            ZoneVolume(ZoneId.CRYPT_UNDERGROUND, RectF2D(0f, 804f, 1500f, 1240f)),
+            ZoneVolume(ZoneId.CRYPT, RectF2D(0f, 0f, 1140f, 804f)),
+            ZoneVolume(ZoneId.HIGH_CANOPY, RectF2D(2120f, 0f, 3380f, 310f)),
+            ZoneVolume(ZoneId.UNDERCRYPT, RectF2D(1500f, 820f, 2060f, 1240f)),
+            ZoneVolume(ZoneId.GLADE, RectF2D(1140f, 0f, 2480f, 1240f)),
+            ZoneVolume(ZoneId.RUINS, RectF2D(2480f, 0f, 3840f, 1240f)),
+            ZoneVolume(ZoneId.BOSS_SANCTUM, RectF2D(3840f, 0f, 4960f, 1240f)),
+            ZoneVolume(ZoneId.SUNKEN_BELFRY, RectF2D(4960f, 0f, 6080f, 1240f)),
+            ZoneVolume(ZoneId.BELFRY_ARENA, RectF2D(6080f, 0f, GameConfig.WORLD_WIDTH, 1240f)),
         )
 
         val enemySpawns = listOf(
             // Crypt outer approach (safe sanctuary near spawn shrine!)
             com.example.game.enemies.EnemySpawnDef("crawler_crypt", com.example.game.enemies.EnemyKind.HOLLOW_CRAWLER, 905f, 760f, 650f, 1110f),
+            // Catacumbas Inferiores (new zone)
+            com.example.game.enemies.EnemySpawnDef("crawler_depths_1", com.example.game.enemies.EnemyKind.HOLLOW_CRAWLER, 825f, 1075f, 520f, 1020f),
+            com.example.game.enemies.EnemySpawnDef("sentinel_depths_1", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 1125f, 1075f, 940f, 1380f),
             // Clareira Nebulosa
-            com.example.game.enemies.EnemySpawnDef("sentinel_glade_w", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 1380f, 795f, 1220f, 1580f),
+            com.example.game.enemies.EnemySpawnDef("sentinel_glade_w", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 1380f, 795f, 1220f, 1555f),
             com.example.game.enemies.EnemySpawnDef("wisp_glade_air", com.example.game.enemies.EnemyKind.WISP_REAVER, 1740f, 520f, 1520f, 1980f),
             com.example.game.enemies.EnemySpawnDef("crawler_glade_e", com.example.game.enemies.EnemyKind.HOLLOW_CRAWLER, 2210f, 770f, 2000f, 2430f),
+            // Copa Esquecida (new zone)
+            com.example.game.enemies.EnemySpawnDef("wisp_canopy_1", com.example.game.enemies.EnemyKind.WISP_REAVER, 2890f, 155f, 2650f, 3080f),
+            com.example.game.enemies.EnemySpawnDef("sentinel_canopy_1", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 3165f, 245f, 3110f, 3260f),
             // Galeria Subterrânea guardian
             com.example.game.enemies.EnemySpawnDef("sentinel_under", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 1850f, 985f, 1630f, 1950f),
             // Ruínas Ancestrais
             com.example.game.enemies.EnemySpawnDef("wisp_ruins_air", com.example.game.enemies.EnemyKind.WISP_REAVER, 2760f, 480f, 2560f, 3060f),
-            com.example.game.enemies.EnemySpawnDef("sentinel_ruins_end", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 3440f, 655f, 3310f, 3720f),
+            com.example.game.enemies.EnemySpawnDef("sentinel_ruins_end", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 3465f, 655f, 3375f, 3720f),
             // Campanário Afundado
             com.example.game.enemies.EnemySpawnDef("acolyte_belfry_w", com.example.game.enemies.EnemyKind.BELL_ACOLYTE, 5360f, 470f, 5140f, 5600f),
             com.example.game.enemies.EnemySpawnDef("sentinel_belfry_mid", com.example.game.enemies.EnemyKind.ASH_SENTINEL, 5640f, 635f, 5505f, 5765f),

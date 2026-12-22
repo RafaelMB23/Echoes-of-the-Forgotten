@@ -82,12 +82,15 @@ data class PlayerHudSnapshot(
     val bossDefeated: Boolean = false,
     val bellkeeperDefeated: Boolean = false,
     val availableSkillPoints: Int = 0,
+    val unlockedAbilities: Set<String> = emptySet(),
+    val isWallSliding: Boolean = false,
 )
 
 enum class InteractPrompt {
     SHRINE,
     MEMORY,
     CHEST,
+    ABILITY,
 }
 
 enum class ToastMessage {

@@ -119,6 +119,20 @@ object GameCatalog {
             echoRegenMult = 1.60f,
             dashCooldownMult = 0.85f,
         ),
+        RelicDef(
+            id = "relic_depths_prism",
+            name = "Prisma das Catacumbas",
+            description = "Encontrado sob a Cripta. +30 Vida Máxima e +20% de velocidade.",
+            maxHpBonus = 30,
+            moveSpeedMult = 1.20f,
+        ),
+        RelicDef(
+            id = "relic_canopy_feather",
+            name = "Pluma da Copa",
+            description = "Encontrada na Copa Esquecida. -20% recarga de Esquiva e +25% regen. de Eco.",
+            dashCooldownMult = 0.80f,
+            echoRegenMult = 1.25f,
+        ),
     )
 
     val memories: List<MemoryDef> = listOf(
@@ -145,6 +159,18 @@ object GameCatalog {
             title = "Eco das Raízes Ancestrais",
             zoneLabel = "Santuário das Raízes",
             loreQuote = "“Sob a lua pálida da Floresta Esquecida, o guardião de pedra e raízes descansou — confiando suas runas ao próximo vigia.”",
+        ),
+        MemoryDef(
+            id = "memory_crypt_depths",
+            title = "Eco das Catacumbas",
+            zoneLabel = "Catacumbas Inferiores",
+            loreQuote = "“Abaixo da pedra rachada repousam os primeiros vigias que juraram manter os atalhos vivos para quem ousar descer.”",
+        ),
+        MemoryDef(
+            id = "memory_canopy",
+            title = "Eco da Copa Alta",
+            zoneLabel = "Copa Esquecida",
+            loreQuote = "“Acima das nuvens da floresta, o vento sussurra a arte de cravar a lâmina para baixo e quebrar a própria rocha.”",
         ),
     )
 
@@ -196,6 +222,8 @@ object GameCatalog {
             "relic_guardian_crown" -> "Rootbound Crown"
             "relic_warden_bell" -> "Warden's Bell"
             "relic_belfry_heart" -> "Belfry Heart"
+            "relic_depths_prism" -> "Catacomb Prism"
+            "relic_canopy_feather" -> "Canopy Feather"
             else -> id
         }
     }
@@ -210,6 +238,8 @@ object GameCatalog {
             "relic_guardian_crown" -> "Guardian trophy. +40 Max HP, −15% damage taken, +30% Echo regen."
             "relic_warden_bell" -> "Parry cooldown reduced by 30% and +15 bonus Echo on Parry."
             "relic_belfry_heart" -> "Bellkeeper trophy. +60% Echo regen and −15% Dash cooldown."
+            "relic_depths_prism" -> "Found beneath the Crypt. +30 Max HP and +20% movement speed."
+            "relic_canopy_feather" -> "Found in the Forgotten Canopy. −20% Dash cooldown and +25% Echo regen."
             else -> ""
         }
     }
@@ -221,6 +251,8 @@ object GameCatalog {
             "memory_undercrypt" -> "Echo of the Guardian"
             "memory_belfry_bell" -> "Echo of the Broken Bell"
             "memory_rootbound_guardian" -> "Echo of the Ancient Roots"
+            "memory_crypt_depths" -> "Echo of the Catacombs"
+            "memory_canopy" -> "Echo of the High Canopy"
             else -> id
         }
     }
@@ -232,6 +264,8 @@ object GameCatalog {
             "memory_undercrypt" -> "Subterranean Gallery"
             "memory_belfry_bell" -> "Sunken Belfry"
             "memory_rootbound_guardian" -> "Rootbound Sanctum"
+            "memory_crypt_depths" -> "Lower Catacombs"
+            "memory_canopy" -> "Forgotten Canopy"
             else -> ""
         }
     }
@@ -243,6 +277,8 @@ object GameCatalog {
             "memory_undercrypt" -> "“The Guardian among the roots protects no treasure. It watches over a memory too ancient to wake.”"
             "memory_belfry_bell" -> "“The bells tolled one final time before the tower sank. Whoever hears their ring remembers the forgotten.”"
             "memory_rootbound_guardian" -> "“Beneath the pale moon of the Forgotten Woods, the guardian of stone and roots rested — entrusting its runes to the next watcher.”"
+            "memory_crypt_depths" -> "“Beneath the cracked stone rest the first wardens who swore to keep shortcuts open for those brave enough to descend.”"
+            "memory_canopy" -> "“Above the forest clouds, the wind whispers how to drive a blade downward and shatter solid stone.”"
             else -> ""
         }
     }

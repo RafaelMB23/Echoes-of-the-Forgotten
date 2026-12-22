@@ -197,6 +197,7 @@ fun TouchControlsOverlay(
                     InteractPrompt.SHRINE -> strings.interactShrine
                     InteractPrompt.MEMORY -> strings.interactMemory
                     InteractPrompt.CHEST -> strings.interactChest
+                    InteractPrompt.ABILITY -> strings.interactAbility
                 }
                 Row(
                     modifier = Modifier

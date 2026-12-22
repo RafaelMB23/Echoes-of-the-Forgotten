@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.game.core.ScreenRoute
+import com.example.game.ui.AbilityUnlockOverlay
 import com.example.game.ui.BossVictoryOverlay
 import com.example.game.ui.CodexOverlay
 import com.example.game.ui.CodexTab
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
                 val saveData by vm.saveData.collectAsStateWithLifecycle()
                 val bossVictoryOpen by vm.bossVictoryOpen.collectAsStateWithLifecycle()
                 val victoryBossId by vm.victoryBossId.collectAsStateWithLifecycle()
+                val unlockedAbilityOverlay by vm.unlockedAbilityOverlay.collectAsStateWithLifecycle()
                 val foundationOpen by vm.foundationModalOpen.collectAsStateWithLifecycle()
                 val hud by vm.hud.collectAsStateWithLifecycle()
                 val strings = com.example.game.core.GameStrings.forLanguage(settings.language)
@@ -80,7 +82,7 @@ class MainActivity : ComponentActivity() {
                                 simulation = vm.simulation,
                                 hud = hud,
                                 settings = settings,
-                                isPaused = route != ScreenRoute.PLAYING || settingsOpen || inventoryOpen || bossVictoryOpen,
+                                isPaused = route != ScreenRoute.PLAYING || settingsOpen || inventoryOpen || bossVictoryOpen || unlockedAbilityOverlay != null,
                                 onTouchInput = vm::submitTouchInput,
                                 onKeyInput = vm::submitKeyboardInput,
                                 onRefreshHud = vm::refreshHudSnapshot,
@@ -158,6 +160,20 @@ class MainActivity : ComponentActivity() {
                                 vm.returnToMainMenu()
                             },
                         )
+                    }
+
+                    AnimatedVisibility(
+                        visible = unlockedAbilityOverlay != null,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        unlockedAbilityOverlay?.let { ability ->
+                            AbilityUnlockOverlay(
+                                ability = ability,
+                                language = settings.language,
+                                onDismiss = vm::dismissAbilityUnlock,
+                            )
+                        }
                     }
 
                     AnimatedVisibility(

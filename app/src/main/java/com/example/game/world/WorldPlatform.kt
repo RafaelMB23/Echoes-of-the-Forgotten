@@ -13,12 +13,17 @@ data class WorldPlatform(
     val hasMoss: Boolean = true,
     val hasHangingVines: Boolean = false,
     val isMemoryOnly: Boolean = false,
+    val breakableByDownStrike: Boolean = false,
+    val requiredAbility: String? = null,
+    val isShortcutGate: Boolean = false,
+    val isClimbableWall: Boolean = false,
 )
 
 enum class InteractableType {
     SHRINE_CHECKPOINT,
     MEMORY_FRAGMENT,
     RELIC_CHEST,
+    ABILITY_ALTAR,
 }
 
 data class WorldInteractable(

@@ -11,6 +11,7 @@ import com.example.game.core.InputState
 import com.example.game.core.RectF2D
 import com.example.game.data.EquipmentModifiers
 import com.example.game.data.SkillModifiers
+import com.example.game.data.TraversalAbility
 import com.example.game.world.GameWorld
 import kotlin.math.abs
 
@@ -58,6 +59,28 @@ class WardenPhysics(
         private set
     var canDoubleJump: Boolean = true
         private set
+    var touchingWallDir: Int = 0
+        private set
+    var isWallSliding: Boolean = false
+        private set
+    var wallJumpLockTimer: Float = 0f
+        private set
+    var unlockedAbilities: Set<TraversalAbility> = TraversalAbility.entries.toSet()
+    var openedRuneDoorIds: Set<String> = emptySet()
+
+    fun hasAbility(ability: TraversalAbility): Boolean = ability in unlockedAbilities
+
+    fun syncProgression(abilities: Set<TraversalAbility>, openedDoors: Set<String>) {
+        val hadDoubleJump = hasAbility(TraversalAbility.DOUBLE_JUMP)
+        unlockedAbilities = abilities
+        openedRuneDoorIds = openedDoors
+        val hasDoubleJumpNow = hasAbility(TraversalAbility.DOUBLE_JUMP)
+        if (!hasDoubleJumpNow) {
+            canDoubleJump = false
+        } else if (!hadDoubleJump) {
+            canDoubleJump = true
+        }
+    }
 
     val hp: Int get() = health.hp
     val isAlive: Boolean get() = health.isAlive
@@ -211,7 +234,7 @@ class WardenPhysics(
 
     fun pogoBounce() {
         velY = GameConfig.POGO_BOUNCE_VELOCITY
-        canDoubleJump = true
+        canDoubleJump = hasAbility(TraversalAbility.DOUBLE_JUMP)
         onGround = false
     }
 
@@ -263,7 +286,7 @@ class WardenPhysics(
         velY = 0f
         onGround = false
         wasOnGround = false
-        canDoubleJump = true
+        canDoubleJump = hasAbility(TraversalAbility.DOUBLE_JUMP)
         coyoteTimer = 0f
         jumpBufferTimer = 0f
         dashTimer = 0f
@@ -275,6 +298,9 @@ class WardenPhysics(
         hurtTimer = 0f
         landingTimer = 0f
         dropThroughTimer = 0f
+        touchingWallDir = 0
+        isWallSliding = false
+        wallJumpLockTimer = 0f
         comboStep = 0
         heavyChargeTimer = 0f
         health.resetFull()
@@ -318,6 +344,7 @@ class WardenPhysics(
         if (hurtTimer > 0f) hurtTimer = (hurtTimer - dt).coerceAtLeast(0f)
         if (landingTimer > 0f) landingTimer = (landingTimer - dt).coerceAtLeast(0f)
         if (dropThroughTimer > 0f) dropThroughTimer = (dropThroughTimer - dt).coerceAtLeast(0f)
+        if (wallJumpLockTimer > 0f) wallJumpLockTimer = (wallJumpLockTimer - dt).coerceAtLeast(0f)
 
         // Gentle Echo regeneration (boosted by relics & Memory Keeper skills)
         echoEnergy = (echoEnergy + GameConfig.ECHO_REGEN_PER_SEC * modifiers.echoRegenMult * skillModifiers.echoRegenMult * dt).coerceAtMost(GameConfig.MAX_ECHO)
@@ -356,8 +383,10 @@ class WardenPhysics(
             eventsBuffer.add(WardenEvent.Healed(x, y - 38f, restored))
         }
 
-        // Dash / Evasive Dodge (grounded backstep or crouch-dash triggers evasive DODGE; forward/neutral/air performs DASH)
-        if (input.dashJustPressed && dashCooldownTimer <= 0f && dashTimer <= 0f && hurtTimer <= 0f) {
+        // Dash / Evasive Dodge (requires SPECTRAL_DASH ability)
+        if (input.dashJustPressed && hasAbility(TraversalAbility.SPECTRAL_DASH) &&
+            dashCooldownTimer <= 0f && dashTimer <= 0f && hurtTimer <= 0f
+        ) {
             isDodgeStep = onGround && ((input.moveX * facing.sign < -0.1f) || input.moveY > 0.35f)
             dashTimer = GameConfig.DASH_DURATION + skillModifiers.dashInvulnBonusSec
             dashCooldownTimer = GameConfig.DASH_COOLDOWN * modifiers.dashCooldownMult * skillModifiers.dashCooldownMult
@@ -413,7 +442,7 @@ class WardenPhysics(
             dashTimer <= 0f && specialTimer <= 0f && parryTimer <= 0f && hurtTimer <= 0f
         ) {
             val attackData = when {
-                !onGround && input.isPressingDown -> AttackLibrary.DOWN_POGO
+                !onGround && input.isPressingDown && hasAbility(TraversalAbility.DOWN_STRIKE) -> AttackLibrary.DOWN_POGO
                 !onGround -> AttackLibrary.AIR_SLASH
                 comboStep == 0 -> AttackLibrary.COMBO_1
                 comboStep == 1 -> AttackLibrary.COMBO_2
@@ -460,7 +489,9 @@ class WardenPhysics(
                 abs(targetSpeed) > 1f -> GameConfig.AIR_ACCEL
                 else -> GameConfig.AIR_DECEL
             }
-            velX = moveToward(velX, targetSpeed, accelRate * dt)
+            if (wallJumpLockTimer <= 0f) {
+                velX = moveToward(velX, targetSpeed, accelRate * dt)
+            }
 
             if (jumpBufferTimer > 0f && healTimer <= 0f) {
                 if (onGround || coyoteTimer > 0f) {
@@ -469,9 +500,21 @@ class WardenPhysics(
                     coyoteTimer = 0f
                     jumpBufferTimer = 0f
                     landingTimer = 0f
+                    isWallSliding = false
                     state = WardenState.JUMP
                     eventsBuffer.add(WardenEvent.Jumped(x, y, isDoubleJump = false))
-                } else if (canDoubleJump) {
+                } else if (hasAbility(TraversalAbility.WALL_CLIMB) && touchingWallDir != 0) {
+                    // Wall kick away from sheer wall
+                    velX = -touchingWallDir * GameConfig.WALL_JUMP_VELOCITY_X
+                    velY = GameConfig.WALL_JUMP_VELOCITY_Y
+                    facing = if (touchingWallDir > 0) Facing.LEFT else Facing.RIGHT
+                    wallJumpLockTimer = GameConfig.WALL_JUMP_LOCK_TIME
+                    canDoubleJump = hasAbility(TraversalAbility.DOUBLE_JUMP)
+                    isWallSliding = false
+                    jumpBufferTimer = 0f
+                    state = WardenState.JUMP
+                    eventsBuffer.add(WardenEvent.Jumped(x, y - 10f, isDoubleJump = false))
+                } else if (canDoubleJump && hasAbility(TraversalAbility.DOUBLE_JUMP)) {
                     velY = GameConfig.DOUBLE_JUMP_VELOCITY
                     canDoubleJump = false
                     jumpBufferTimer = 0f
@@ -484,8 +527,13 @@ class WardenPhysics(
                 velY *= (1f - (1f - GameConfig.JUMP_CUT_MULTIPLIER) * (dt * 12f).coerceAtMost(1f))
             }
 
+            val pushingTowardWall = touchingWallDir != 0 && input.moveX * touchingWallDir > 0.1f
+            isWallSliding = !onGround && hasAbility(TraversalAbility.WALL_CLIMB) &&
+                touchingWallDir != 0 && velY >= 0f && pushingTowardWall
+
             val gravity = if (velY < 0f) GameConfig.GRAVITY_RISE else GameConfig.GRAVITY_FALL
-            velY = (velY + gravity * dt).coerceAtMost(GameConfig.MAX_FALL_SPEED)
+            val maxFall = if (isWallSliding) GameConfig.WALL_SLIDE_MAX_SPEED else GameConfig.MAX_FALL_SPEED
+            velY = (velY + gravity * dt).coerceAtMost(maxFall)
         }
 
         // Advance active attack & special timers
@@ -508,7 +556,7 @@ class WardenPhysics(
 
         if (onGround) {
             coyoteTimer = GameConfig.COYOTE_TIME
-            canDoubleJump = true
+            canDoubleJump = hasAbility(TraversalAbility.DOUBLE_JUMP)
             if (!wasOnGround) {
                 val isHeavy = preImpactVelY >= GameConfig.HEAVY_LAND_VELOCITY
                 if (isHeavy) landingTimer = GameConfig.LANDING_RECOVERY_TIME
@@ -548,17 +596,29 @@ class WardenPhysics(
 
     private fun resolveHorizontal(dt: Float, world: GameWorld, memoryShiftActive: Boolean) {
         x += velX * dt
+        touchingWallDir = 0
         val box = hitbox
+        val probePad = 2.5f
         for (platform in world.platforms) {
             if (platform.isOneWay) continue
             if (platform.isMemoryOnly && !memoryShiftActive) continue
+            if (platform.id in openedRuneDoorIds) continue
             if (box.intersects(platform.rect)) {
                 if (velX > 0f) {
                     x = platform.rect.left - GameConfig.PLAYER_WIDTH * 0.5f - 0.01f
                     velX = 0f
+                    touchingWallDir = 1
                 } else if (velX < 0f) {
                     x = platform.rect.right + GameConfig.PLAYER_WIDTH * 0.5f + 0.01f
                     velX = 0f
+                    touchingWallDir = -1
+                }
+            } else if (!onGround && platform.rect.height >= 120f) {
+                // Detect gentle wall proximity for smooth wall-slide / wall-jump even at 0 velX
+                val vOverlap = box.bottom > platform.rect.top + 8f && box.top < platform.rect.bottom - 8f
+                if (vOverlap) {
+                    if (abs(box.right - platform.rect.left) <= probePad) touchingWallDir = 1
+                    else if (abs(box.left - platform.rect.right) <= probePad) touchingWallDir = -1
                 }
             }
         }
@@ -571,6 +631,7 @@ class WardenPhysics(
 
         for (platform in world.platforms) {
             if (platform.isMemoryOnly && !memoryShiftActive) continue
+            if (platform.id in openedRuneDoorIds) continue
             if (platform.isOneWay) {
                 if (dropThroughTimer > 0f || velY < 0f) continue
                 val horizontalOverlap = box.right > platform.rect.left + 2f && box.left < platform.rect.right - 2f

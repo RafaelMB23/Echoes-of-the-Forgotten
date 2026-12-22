@@ -117,7 +117,9 @@ fun GameHud(
 
     val zoneTitle = when (hud.currentZone) {
         ZoneId.CRYPT -> strings.zoneCrypt
+        ZoneId.CRYPT_UNDERGROUND -> strings.zoneCryptUnderground
         ZoneId.GLADE -> strings.zoneGlade
+        ZoneId.HIGH_CANOPY -> strings.zoneHighCanopy
         ZoneId.RUINS -> strings.zoneRuins
         ZoneId.UNDERCRYPT -> strings.zoneUndercrypt
         ZoneId.BOSS_SANCTUM -> strings.zoneBossSanctum
@@ -590,6 +592,30 @@ fun GameHud(
                             }
                         }
                     }
+                    if (hud.unlockedAbilities.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        for (ability in com.example.game.data.TraversalAbility.entries) {
+                            if (ability.id in hud.unlockedAbilities) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF0A1422))
+                                        .border(1.dp, BronzeBorderBright, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Image(
+                                        painter = painterResource(ability.iconRes),
+                                        contentDescription = ability.title(language),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Reality Shift active timer pill
@@ -844,7 +870,7 @@ fun GameHud(
             }
         }
 
-        // Compact Metroidvania Zone Strip Minimap beneath top-right controls
+        // Compact Metroidvania Multi-Tier Zone Minimap beneath top-right controls
         Surface(
             shape = RoundedCornerShape(6.dp),
             color = AbyssBlack.copy(alpha = 0.76f),
@@ -859,11 +885,14 @@ fun GameHud(
             Canvas(
                 modifier = Modifier
                     .width(142.dp)
-                    .height(14.dp)
+                    .height(20.dp)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             ) {
                 val w = size.width
-                val midY = size.height * 0.5f
+                val h = size.height
+                val topY = h * 0.20f
+                val midY = h * 0.52f
+                val botY = h * 0.84f
                 val segs = listOf(
                     Triple(0f, 1140f / worldW, Color(0xFF3A526B)),
                     Triple(1140f / worldW, 2480f / worldW, Color(0xFF2D7062)),
@@ -872,19 +901,31 @@ fun GameHud(
                     Triple(4960f / worldW, 6080f / worldW, Color(0xFF59488B)),
                     Triple(6080f / worldW, 1f, if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFF814794)),
                 )
-                val sw = 3.0.dp.toPx()
+                val sw = 2.6.dp.toPx()
+                val subSw = 1.9.dp.toPx()
+                // Upper High Canopy tier
+                drawLine(Color(0xFF367887), Offset(w * (2120f / worldW), topY), Offset(w * (3380f / worldW), topY), strokeWidth = subSw)
+                // Main horizon tier
                 for ((start, end, col) in segs) {
                     drawLine(col, Offset(w * start, midY), Offset(w * end, midY), strokeWidth = sw)
                 }
-                drawDiamondGem(Offset(w * pxNorm, midY), 3.0.dp.toPx(), EchoCyan)
+                // Lower Crypt Underground & Undercrypt tier
+                drawLine(Color(0xFF2B606E), Offset(0f, botY), Offset(w * (2060f / worldW), botY), strokeWidth = subSw)
+
+                val playerTierY = when (hud.currentZone) {
+                    ZoneId.HIGH_CANOPY -> topY
+                    ZoneId.CRYPT_UNDERGROUND, ZoneId.UNDERCRYPT -> botY
+                    else -> midY
+                }
+                drawDiamondGem(Offset(w * pxNorm, playerTierY), 2.8.dp.toPx(), EchoCyan)
                 drawDiamondGem(
                     center = Offset(w * (4520f / worldW), midY),
-                    radius = 2.2.dp.toPx(),
+                    radius = 2.1.dp.toPx(),
                     color = if (hud.bossDefeated) Color(0xFF6EE7B7) else EmberGold,
                 )
                 drawDiamondGem(
                     center = Offset(w * (6760f / worldW), midY),
-                    radius = 2.2.dp.toPx(),
+                    radius = 2.1.dp.toPx(),
                     color = if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFFC4B5FD),
                 )
             }

@@ -61,6 +61,7 @@ object WorldRenderer {
         memoryShiftActive: Boolean = false,
         bossGateOpen: Boolean = false,
         sprites: GameSpriteAtlas? = null,
+        openedRuneDoorIds: Set<String> = emptySet(),
     ) {
         val playerX = playerHitbox.centerX
         val playerY = playerHitbox.bottom
@@ -74,8 +75,9 @@ object WorldRenderer {
         // Animated dark subterranean mist/water pools in chasm depths
         scope.drawWaterPools(camLeft, camRight, time)
 
-        // Solid, one-way, and Memory-Shift platforms
+        // Solid, one-way, Memory-Shift, rune-sealed doors, cracked slabs & shortcuts
         for (platform in world.platforms) {
+            if (platform.id in openedRuneDoorIds) continue
             if (platform.rect.right < camLeft - 80f || platform.rect.left > camRight + 80f) continue
             scope.drawPlatform(platform, time, memoryShiftActive)
         }
@@ -138,11 +140,30 @@ object WorldRenderer {
             return
         }
 
+        if (platform.breakableByDownStrike) {
+            drawCrackedStoneSlab(r, time)
+            return
+        }
+
+        if (platform.requiredAbility != null) {
+            drawRuneSealedDoor(r, time)
+            return
+        }
+
+        if (platform.isShortcutGate) {
+            drawShortcutGate(r, time)
+            return
+        }
+
         val seedBase = (r.left.toInt() * 31 + r.top.toInt() * 17)
         when (platform.material) {
             SurfaceMaterial.ANCIENT_ROOT -> drawRootPlatform(r, platform.isOneWay, seedBase, time)
             SurfaceMaterial.CRYPT_STONE, SurfaceMaterial.MOSSY_ROCK, SurfaceMaterial.RUIN_BRIDGE ->
                 drawGothicStonePlatform(r, platform.material, platform.isOneWay, seedBase, time)
+        }
+
+        if (platform.isClimbableWall) {
+            drawClimbableWallGrooves(r, time)
         }
 
         // Lush layered moss cushions + glowing pale-cyan moonlit wildflowers (matching menu backdrop!)
@@ -909,6 +930,77 @@ object WorldRenderer {
                     )
                 }
             }
+
+            InteractableType.ABILITY_ALTAR -> {
+                val baseX = item.x
+                val baseY = item.y
+                drawRoundRect(
+                    color = Color(0xFF182433),
+                    topLeft = Offset(baseX - 28f, baseY - 20f),
+                    size = Size(56f, 20f),
+                    cornerRadius = CornerRadius(4f, 4f),
+                )
+                drawRoundRect(
+                    color = EmberGold.copy(alpha = if (item.activated) 0.42f else 0.92f),
+                    topLeft = Offset(baseX - 28f, baseY - 20f),
+                    size = Size(56f, 20f),
+                    cornerRadius = CornerRadius(4f, 4f),
+                    style = Stroke(width = 2.0f),
+                )
+                drawRoundRect(
+                    color = Color(0xFF223346),
+                    topLeft = Offset(baseX - 18f, baseY - 38f),
+                    size = Size(36f, 18f),
+                    cornerRadius = CornerRadius(3f, 3f),
+                )
+                if (!item.activated) {
+                    val bob = sin(time * 2.9f) * 7f
+                    val orb = Offset(baseX, baseY - 72f + bob)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(EchoCyan.copy(alpha = 0.56f * pulse), EchoCyanDeep.copy(alpha = 0.24f), Color.Transparent),
+                            center = orb,
+                            radius = 56f * pulse,
+                        ),
+                        radius = 56f * pulse,
+                        center = orb,
+                    )
+                    // Ornate golden circular medallion matching reference icons
+                    drawCircle(color = Color(0xFF0A1624), radius = 21f, center = orb)
+                    drawCircle(color = EmberGold, radius = 21f, center = orb, style = Stroke(width = 3.0f))
+                    drawCircle(color = EchoCyanGlow.copy(alpha = 0.85f), radius = 16f, center = orb, style = Stroke(width = 1.6f))
+                    // Glowing cyan corner diamonds
+                    val off = 21f
+                    listOf(
+                        Offset(orb.x, orb.y - off),
+                        Offset(orb.x, orb.y + off),
+                        Offset(orb.x - off, orb.y),
+                        Offset(orb.x + off, orb.y),
+                    ).forEach { pt ->
+                        val cd = Path().apply {
+                            moveTo(pt.x, pt.y - 4.5f)
+                            lineTo(pt.x + 4.5f, pt.y)
+                            lineTo(pt.x, pt.y + 4.5f)
+                            lineTo(pt.x - 4.5f, pt.y)
+                            close()
+                        }
+                        drawPath(cd, color = EchoCyan)
+                    }
+                    // Inner radiant cyan star glyph
+                    val star = Path().apply {
+                        moveTo(orb.x, orb.y - 10f)
+                        lineTo(orb.x + 3.5f, orb.y - 3.5f)
+                        lineTo(orb.x + 10f, orb.y)
+                        lineTo(orb.x + 3.5f, orb.y + 3.5f)
+                        lineTo(orb.x, orb.y + 10f)
+                        lineTo(orb.x - 3.5f, orb.y + 3.5f)
+                        lineTo(orb.x - 10f, orb.y)
+                        lineTo(orb.x - 3.5f, orb.y - 3.5f)
+                        close()
+                    }
+                    drawPath(star, color = Color(0xFFD6FAFF))
+                }
+            }
         }
     }
 
@@ -1296,6 +1388,162 @@ object WorldRenderer {
 
                 PropType.TWISTED_TREE -> Unit
             }
+        }
+    }
+
+    private fun DrawScope.drawCrackedStoneSlab(r: RectF2D, time: Float) {
+        val pulse = 0.65f + 0.35f * sin(time * 3.4f)
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF33475C), Color(0xFF1A2838), Color(0xFF0E1722)),
+                startY = r.top,
+                endY = r.bottom,
+            ),
+            topLeft = Offset(r.left, r.top),
+            size = Size(r.width, r.height),
+        )
+        // Outer etched border
+        drawRect(
+            color = EchoCyanGlow.copy(alpha = 0.55f * pulse),
+            topLeft = Offset(r.left + 1f, r.top + 1f),
+            size = Size(r.width - 2f, r.height - 2f),
+            style = Stroke(width = 2.0f),
+        )
+        // Glowing cyan fracture seams hinting Down Strike!
+        val midX = r.centerX
+        val crack = Path().apply {
+            moveTo(r.left + r.width * 0.22f, r.top)
+            lineTo(r.left + r.width * 0.35f, r.top + r.height * 0.45f)
+            lineTo(midX, r.top + r.height * 0.25f)
+            lineTo(r.left + r.width * 0.66f, r.top + r.height * 0.68f)
+            lineTo(r.left + r.width * 0.80f, r.bottom)
+            moveTo(midX, r.top + r.height * 0.25f)
+            lineTo(midX - 8f, r.bottom)
+            moveTo(r.left + r.width * 0.35f, r.top + r.height * 0.45f)
+            lineTo(r.left + r.width * 0.16f, r.bottom)
+        }
+        drawPath(crack, color = EchoCyan.copy(alpha = 0.38f * pulse), style = Stroke(width = 6.0f, cap = StrokeCap.Round))
+        drawPath(crack, color = Color(0xFFBDF4FF).copy(alpha = 0.92f * pulse), style = Stroke(width = 2.1f, cap = StrokeCap.Round))
+        // Subtle downward chevron indicator on top edge
+        val arrowY = r.top + 10f
+        val chev = Path().apply {
+            moveTo(midX - 9f, arrowY - 4f)
+            lineTo(midX, arrowY + 4f)
+            lineTo(midX + 9f, arrowY - 4f)
+        }
+        drawPath(chev, color = EchoCyan.copy(alpha = 0.85f * pulse), style = Stroke(width = 2.2f, cap = StrokeCap.Round))
+    }
+
+    private fun DrawScope.drawRuneSealedDoor(r: RectF2D, time: Float) {
+        val pulse = 0.70f + 0.30f * sin(time * 3.0f)
+        val cx = r.centerX
+        val cy = r.centerY
+        // Soft luminous cyan veil matching reference photo's sealed rune doors
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(EchoCyanDeep.copy(alpha = 0.35f * pulse), EchoCyan.copy(alpha = 0.22f * pulse), EchoCyanDeep.copy(alpha = 0.35f * pulse)),
+                startY = r.top,
+                endY = r.bottom,
+            ),
+            topLeft = Offset(r.left - 12f, r.top - 4f),
+            size = Size(r.width + 24f, r.height + 8f),
+        )
+        // Heavy carved stone gate body
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF0E1B28), Color(0xFF1F384D), Color(0xFF0E1B28)),
+                startX = r.left,
+                endX = r.right,
+            ),
+            topLeft = Offset(r.left, r.top),
+            size = Size(r.width, r.height),
+            cornerRadius = CornerRadius(6f, 6f),
+        )
+        // Antique gold ornate border
+        drawRoundRect(
+            color = EmberGold.copy(alpha = 0.88f),
+            topLeft = Offset(r.left + 1.5f, r.top + 1.5f),
+            size = Size(r.width - 3f, r.height - 3f),
+            cornerRadius = CornerRadius(5f, 5f),
+            style = Stroke(width = 2.6f),
+        )
+        // Vertical glowing cyan rune line
+        drawLine(
+            color = EchoCyan.copy(alpha = 0.40f * pulse),
+            start = Offset(cx, r.top + 14f),
+            end = Offset(cx, r.bottom - 14f),
+            strokeWidth = 6.5f,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = Color(0xFFD0FAFF).copy(alpha = 0.92f * pulse),
+            start = Offset(cx, r.top + 14f),
+            end = Offset(cx, r.bottom - 14f),
+            strokeWidth = 2.0f,
+            cap = StrokeCap.Round,
+        )
+        // Central rune seal medallion
+        drawCircle(color = Color(0xFF091A28), radius = 14f, center = Offset(cx, cy))
+        drawCircle(color = EchoCyan.copy(alpha = 0.95f * pulse), radius = 14f, center = Offset(cx, cy), style = Stroke(width = 2.2f))
+        val d = Path().apply {
+            moveTo(cx, cy - 8f)
+            lineTo(cx + 6.5f, cy)
+            lineTo(cx, cy + 8f)
+            lineTo(cx - 6.5f, cy)
+            close()
+        }
+        drawPath(d, color = Color(0xFFD0FAFF).copy(alpha = pulse))
+    }
+
+    private fun DrawScope.drawShortcutGate(r: RectF2D, time: Float) {
+        val pulse = 0.72f + 0.28f * sin(time * 2.2f)
+        drawRect(
+            color = Color(0xFF171E28),
+            topLeft = Offset(r.left, r.top),
+            size = Size(r.width, r.height),
+        )
+        var y = r.top + 18f
+        while (y < r.bottom - 10f) {
+            drawLine(
+                color = EmberGold.copy(alpha = 0.65f),
+                start = Offset(r.left + 2f, y),
+                end = Offset(r.right - 2f, y),
+                strokeWidth = 3.0f,
+            )
+            y += 28f
+        }
+        drawRect(
+            color = EmberGold.copy(alpha = 0.85f),
+            topLeft = Offset(r.left + 1f, r.top + 1f),
+            size = Size(r.width - 2f, r.height - 2f),
+            style = Stroke(width = 2.4f),
+        )
+        drawCircle(
+            color = EchoCyan.copy(alpha = 0.78f * pulse),
+            radius = 7f,
+            center = Offset(r.centerX, r.centerY),
+        )
+    }
+
+    private fun DrawScope.drawClimbableWallGrooves(r: RectF2D, time: Float) {
+        val pulse = 0.55f + 0.45f * sin(time * 2.0f)
+        var y = r.top + 26f
+        while (y < r.bottom - 22f) {
+            drawLine(
+                color = EchoCyanGlow.copy(alpha = 0.48f * pulse),
+                start = Offset(r.left + 4f, y),
+                end = Offset(r.left + 14f, y + 8f),
+                strokeWidth = 2.0f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = EchoCyanGlow.copy(alpha = 0.48f * pulse),
+                start = Offset(r.right - 4f, y),
+                end = Offset(r.right - 14f, y + 8f),
+                strokeWidth = 2.0f,
+                cap = StrokeCap.Round,
+            )
+            y += 38f
         }
     }
 }

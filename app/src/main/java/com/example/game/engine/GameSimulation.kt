@@ -21,6 +21,7 @@ import com.example.game.data.EquipmentModifiers
 import com.example.game.data.GameCatalog
 import com.example.game.data.SkillModifiers
 import com.example.game.data.SkillTreeCatalog
+import com.example.game.data.TraversalAbility
 import com.example.game.enemies.EnemyEntity
 import com.example.game.enemies.EnemyProjectile
 import com.example.game.enemies.EnemyState
@@ -105,10 +106,19 @@ class GameSimulation(
     var onInteractActivated: ((InteractableType) -> Unit)? = null
     var onSaveChanged: ((SaveData) -> Unit)? = null
     var onPlayerDied: (() -> Unit)? = null
+    var onAbilityUnlocked: ((TraversalAbility) -> Unit)? = null
+
+    private var gateHintCooldown: Float = 0f
+    private var wallSlideSparkTimer: Float = 0f
+    private var pendingWallClimbBanner: Boolean = false
 
     private var cameraInitialized: Boolean = false
     private var deathNotified: Boolean = false
     private var activeLanguage: com.example.game.core.AppLanguage = com.example.game.core.AppLanguage.PT_BR
+
+    init {
+        syncPhysicsProgression()
+    }
 
     fun updateTouchInput(input: InputState) {
         pendingTouchInput = input.copy(
@@ -174,6 +184,9 @@ class GameSimulation(
                 customToastText = null
             }
         }
+        if (gateHintCooldown > 0f) {
+            gateHintCooldown = (gateHintCooldown - clampedDt).coerceAtLeast(0f)
+        }
 
         // Brief impact freeze-frame (hitstop) for punchy melee/parry feel
         if (hitstopTimer > 0f) {
@@ -232,6 +245,16 @@ class GameSimulation(
             }
             physics.step(GameConfig.FIXED_DT, merged, activeWorld, memoryShiftActive = isMemoryShiftActive)
             handleInteract(merged)
+            checkAbilityGatesAndBreakables(merged)
+            if (physics.isWallSliding) {
+                wallSlideSparkTimer -= GameConfig.FIXED_DT
+                if (wallSlideSparkTimer <= 0f) {
+                    wallSlideSparkTimer = 0.09f
+                    particles.emitFootstepDust(physics.x + physics.touchingWallDir * 14f, physics.y - 26f, running = false)
+                }
+            } else {
+                wallSlideSparkTimer = 0f
+            }
             updateEnemiesAndCombat(GameConfig.FIXED_DT)
             updateBossAndHazards(GameConfig.FIXED_DT)
             updateBellkeeperAndHazards(GameConfig.FIXED_DT)
@@ -742,14 +765,21 @@ class GameSimulation(
                 nextInv["item_ancient_ember"] = (nextInv["item_ancient_ember"] ?: 0) + 1
                 val nextKills = saveData.enemyKillCounts.toMutableMap()
                 nextKills[BossGuardian.BOSS_ID] = (nextKills[BossGuardian.BOSS_ID] ?: 0) + 1
+                val nextAbilities = saveData.unlockedAbilities + TraversalAbility.WALL_CLIMB.id
+                val unlockedNewWallClimb = TraversalAbility.WALL_CLIMB.id !in saveData.unlockedAbilities
                 saveData = saveData.copy(
                     defeatedBossIds = saveData.defeatedBossIds + BossGuardian.BOSS_ID,
                     unlockedRelicIds = saveData.unlockedRelicIds + "relic_guardian_crown",
                     collectedMemoryIds = saveData.collectedMemoryIds + "memory_rootbound_guardian",
+                    unlockedAbilities = nextAbilities,
                     inventoryCounts = nextInv,
                     enemyKillCounts = nextKills,
                 )
+                syncPhysicsProgression()
                 onSaveChanged?.invoke(saveData)
+                if (unlockedNewWallClimb) {
+                    pendingWallClimbBanner = true
+                }
             }
         }
         onBossEvent?.invoke(event)
@@ -873,12 +903,14 @@ class GameSimulation(
             EquipmentModifiers.compute(data.equippedWeaponId, data.equippedRelicIds),
             SkillModifiers.compute(data.unlockedSkillIds),
         )
+        syncPhysicsProgression()
         world = world.copy(
             interactables = world.interactables.map { item ->
                 val done = when (item.type) {
                     InteractableType.SHRINE_CHECKPOINT -> item.id in data.activatedShrineIds
                     InteractableType.MEMORY_FRAGMENT -> item.id in data.collectedMemoryIds
                     InteractableType.RELIC_CHEST -> item.id in data.openedChestIds
+                    InteractableType.ABILITY_ALTAR -> item.rewardId != null && item.rewardId in data.unlockedAbilities
                 }
                 item.copy(activated = done)
             }
@@ -894,6 +926,125 @@ class GameSimulation(
             bellkeeper.resetToDormant()
         }
         respawnAtCheckpoint()
+    }
+
+    private fun syncPhysicsProgression() {
+        physics.syncProgression(
+            abilities = saveData.unlockedAbilities
+                .mapNotNull { TraversalAbility.fromId(it) }
+                .toSet(),
+            openedDoors = saveData.openedRuneDoors,
+        )
+    }
+
+    fun consumePendingWallClimbAbility(): TraversalAbility? {
+        if (!pendingWallClimbBanner) return null
+        pendingWallClimbBanner = false
+        return TraversalAbility.WALL_CLIMB
+    }
+
+    fun unlockAbility(ability: TraversalAbility): Boolean {
+        if (ability.id in saveData.unlockedAbilities) return false
+        val next = saveData.unlockedAbilities + ability.id
+        saveData = saveData.copy(unlockedAbilities = next)
+        syncPhysicsProgression()
+        world = world.copy(
+            interactables = world.interactables.map { item ->
+                if (item.type == InteractableType.ABILITY_ALTAR && item.rewardId == ability.id) {
+                    item.copy(activated = true)
+                } else item
+            }
+        )
+        particles.emitEchoBurst(physics.x, physics.y - 42f)
+        particles.emitHealBurst(physics.x, physics.y - 36f)
+        camera.addTrauma(0.32f)
+        onSaveChanged?.invoke(saveData)
+        onInteractActivated?.invoke(InteractableType.ABILITY_ALTAR)
+        onAbilityUnlocked?.invoke(ability)
+        return true
+    }
+
+    private fun checkAbilityGatesAndBreakables(input: InputState) {
+        val strings = GameStrings.forLanguage(activeLanguage)
+        val playerAtk = physics.activeAttackHitbox()
+        val pBox = physics.hitbox
+
+        for (platform in world.platforms) {
+            if (platform.id in saveData.openedRuneDoors) continue
+
+            // 1. Cracked floors / ceilings shattered exclusively by DOWN_STRIKE
+            if (platform.breakableByDownStrike) {
+                val hitByDownStrike = playerAtk != null && playerAtk.isDownward && playerAtk.rect.intersects(platform.rect)
+                if (hitByDownStrike) {
+                    val nextDoors = saveData.openedRuneDoors + platform.id
+                    saveData = saveData.copy(openedRuneDoors = nextDoors)
+                    syncPhysicsProgression()
+                    physics.pogoBounce()
+                    hitstopTimer = 0.08f
+                    camera.addTrauma(0.45f)
+                    particles.emitLandingBurst(platform.rect.centerX, platform.rect.centerY, heavy = true)
+                    particles.emitEchoBurst(platform.rect.centerX, platform.rect.centerY)
+                    toastMessage = ToastMessage.REWARD_UNLOCKED
+                    customToastText = strings.toastFloorShattered
+                    toastTimer = 2.8f
+                    onSaveChanged?.invoke(saveData)
+                    onCombatEvent?.invoke(CombatSoundEvent.Hit(heavy = true))
+                    continue
+                }
+                // Gentle discovery hint if player stands on cracked stone without DOWN_STRIKE yet
+                val standingNear = pBox.right > platform.rect.left && pBox.left < platform.rect.right &&
+                    kotlin.math.abs(pBox.bottom - platform.rect.top) < 6f
+                if (standingNear && !physics.hasAbility(TraversalAbility.DOWN_STRIKE) && gateHintCooldown <= 0f) {
+                    gateHintCooldown = 4.2f
+                    toastMessage = ToastMessage.MEMORY_ECHO
+                    customToastText = strings.toastCrackedFloorHint
+                    toastTimer = 2.8f
+                }
+                continue
+            }
+
+            // 2. Rune-sealed doors opened by possessing the required ability
+            val reqId = platform.requiredAbility
+            if (reqId != null) {
+                val reqAbility = TraversalAbility.fromId(reqId) ?: continue
+                val nearDoor = pBox.expand(42f).intersects(platform.rect)
+                if (nearDoor) {
+                    if (physics.hasAbility(reqAbility)) {
+                        val nextDoors = saveData.openedRuneDoors + platform.id
+                        saveData = saveData.copy(openedRuneDoors = nextDoors)
+                        syncPhysicsProgression()
+                        camera.addTrauma(0.32f)
+                        particles.emitEchoBurst(platform.rect.centerX, platform.rect.centerY)
+                        particles.emitRootboundHitBurst(platform.rect.centerX, platform.rect.centerY, heavy = true)
+                        toastMessage = ToastMessage.REALITY_SHIFTED
+                        customToastText = strings.toastRuneDoorOpened(reqAbility.title(activeLanguage))
+                        toastTimer = 2.8f
+                        onSaveChanged?.invoke(saveData)
+                        onInteractActivated?.invoke(InteractableType.ABILITY_ALTAR)
+                    } else if (gateHintCooldown <= 0f || input.interactJustPressed) {
+                        gateHintCooldown = 3.0f
+                        toastMessage = ToastMessage.MEMORY_ECHO
+                        customToastText = strings.toastRuneDoorLocked(reqAbility.subtitle(activeLanguage))
+                        toastTimer = 2.6f
+                    }
+                }
+                continue
+            }
+
+            // 3. Permanent shortcuts connecting visited zones (open on approach from the unlocked side)
+            if (platform.isShortcutGate && pBox.expand(36f).intersects(platform.rect)) {
+                val nextDoors = saveData.openedRuneDoors + platform.id
+                saveData = saveData.copy(openedRuneDoors = nextDoors)
+                syncPhysicsProgression()
+                camera.addTrauma(0.24f)
+                particles.emitEchoBurst(platform.rect.centerX, platform.rect.centerY)
+                toastMessage = ToastMessage.CHECKPOINT_SAVED
+                customToastText = strings.toastShortcutOpened
+                toastTimer = 2.6f
+                onSaveChanged?.invoke(saveData)
+                onInteractActivated?.invoke(InteractableType.SHRINE_CHECKPOINT)
+            }
+        }
     }
 
     fun activateRealityShift(freeTrigger: Boolean = false): Boolean {
@@ -1092,11 +1243,19 @@ class GameSimulation(
                     onInteractActivated?.invoke(target.type)
                 }
             }
+            InteractableType.ABILITY_ALTAR -> {
+                if (!target.activated) {
+                    val ability = TraversalAbility.fromId(target.rewardId)
+                    if (ability != null) {
+                        unlockAbility(ability)
+                    }
+                }
+            }
         }
     }
 
     private fun findNearbyInteractable() = world.interactables.firstOrNull { item ->
-        if ((item.type == InteractableType.MEMORY_FRAGMENT || item.type == InteractableType.RELIC_CHEST) && item.activated) {
+        if ((item.type == InteractableType.MEMORY_FRAGMENT || item.type == InteractableType.RELIC_CHEST || item.type == InteractableType.ABILITY_ALTAR) && item.activated) {
             return@firstOrNull false
         }
         hypot(item.x - physics.x, (item.y - 36f) - (physics.y - 34f)) <= item.radius
@@ -1124,6 +1283,7 @@ class GameSimulation(
             InteractableType.SHRINE_CHECKPOINT -> InteractPrompt.SHRINE
             InteractableType.MEMORY_FRAGMENT -> InteractPrompt.MEMORY
             InteractableType.RELIC_CHEST -> InteractPrompt.CHEST
+            InteractableType.ABILITY_ALTAR -> InteractPrompt.ABILITY
             null -> null
         }
         val totalMemories = world.interactables.count { it.type == InteractableType.MEMORY_FRAGMENT }
@@ -1184,6 +1344,8 @@ class GameSimulation(
             bossDefeated = boss.isDefeated,
             bellkeeperDefeated = bellkeeper.isDefeated,
             availableSkillPoints = availableSkillPoints(),
+            unlockedAbilities = saveData.unlockedAbilities,
+            isWallSliding = physics.isWallSliding,
         )
     }
 }

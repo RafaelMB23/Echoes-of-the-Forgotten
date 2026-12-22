@@ -29,8 +29,8 @@ data class ZoneBackdropSet(
     val sunkenBelfry: ImageBitmap,
 ) {
     fun forZone(zone: ZoneId): ImageBitmap = when (zone) {
-        ZoneId.CRYPT, ZoneId.UNDERCRYPT -> crypt
-        ZoneId.GLADE -> glade
+        ZoneId.CRYPT, ZoneId.CRYPT_UNDERGROUND, ZoneId.UNDERCRYPT -> crypt
+        ZoneId.GLADE, ZoneId.HIGH_CANOPY -> glade
         ZoneId.RUINS, ZoneId.BOSS_SANCTUM -> ruinsSanctum
         ZoneId.SUNKEN_BELFRY, ZoneId.BELFRY_ARENA -> sunkenBelfry
     }
