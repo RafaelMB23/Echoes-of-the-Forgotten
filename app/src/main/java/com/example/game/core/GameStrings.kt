@@ -273,7 +273,7 @@ object GameStrings {
         invUse = "USAR",
         modalTitle = "ECHOES · CAMPANÁRIO AFUNDADO",
         modalDesc = "Metroidvania 2.5D em Android (Kotlin + Jetpack Compose Canvas) com física a 60 Hz, combate completo, 4 arquétipos de inimigos FSM, memórias que alteram a realidade, salvamento persistente, idioma PT-BR/EN e dois chefes multifase: O Guardião das Raízes (3 fases) e O Sineiro Oco (2 fases).",
-        modalControls = "Controles: Multi-Touch personalizável ou Teclado (A/D mover • Espaço/W pular • Shift/K esquiva • J ataque/segurar pesado • Q defesa • R cura • E interagir • I grimório • M realidade).",
+        modalControls = "Controles: Multi-Touch personalizável ou Teclado (A/D mover • Espaço/W pular • Shift/K esquiva • J ataque/segurar pesado • Q defesa • R cura • E interagir • I grimório • M mapa • V realidade).",
         menuProgressSummary = { mem, totMem, relics, bosses ->
             "Memórias $mem/$totMem · Relíquias $relics · Chefes $bosses/2"
         },
@@ -406,7 +406,7 @@ object GameStrings {
         invUse = "USE",
         modalTitle = "ECHOES · SUNKEN BELFRY",
         modalDesc = "2.5D Metroidvania built in Android (Kotlin + Jetpack Compose Canvas) featuring 60 Hz physics, full melee/parry combat, 4 FSM enemy archetypes, reality-shifting memories, persistent JSON saves, instant PT-BR/EN switching, and two multi-phase bosses: The Rootbound Guardian (3 phases) and The Hollow Bellkeeper (2 phases).",
-        modalControls = "Controls: Customizable Multi-Touch or Keyboard (A/D move • Space/W jump • Shift/K dash • J attack/hold heavy • Q parry • R heal • E interact • I grimoire • M reality).",
+        modalControls = "Controls: Customizable Multi-Touch or Keyboard (A/D move • Space/W jump • Shift/K dash • J attack/hold heavy • Q parry • R heal • E interact • I grimoire • M map • V reality).",
         menuProgressSummary = { mem, totMem, relics, bosses ->
             "Memories $mem/$totMem · Relics $relics · Bosses $bosses/2"
         },

@@ -14,6 +14,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,9 +47,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -115,6 +124,44 @@ fun CodexOverlay(
     BackHandler(onBack = onClose)
     val strings = GameStrings.forLanguage(language)
     val codex = CodexStrings.forLanguage(language)
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == CodexTab.MAP) {
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
+
+    if (selectedTab == CodexTab.MAP) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onKeyEvent { keyEvent ->
+                    if (keyEvent.type == KeyEventType.KeyDown &&
+                        (keyEvent.key == Key.M || keyEvent.key == Key.Escape)
+                    ) {
+                        onClose()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) {
+            AncientMapTabContent(
+                world = world,
+                saveData = saveData,
+                playerX = playerX,
+                playerY = playerY,
+                language = language,
+                fullScreen = true,
+                onOpenCodex = { onSelectTab(CodexTab.EQUIPMENT) },
+                onClose = onClose,
+            )
+        }
+        return
+    }
 
     Box(
         modifier = Modifier

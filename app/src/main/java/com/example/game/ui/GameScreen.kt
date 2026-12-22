@@ -98,8 +98,12 @@ fun GameScreen(
     var virtualViewWidth by remember { mutableStateOf(1140f) }
     val pressedKeys = remember { mutableSetOf<Key>() }
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
+    LaunchedEffect(isPaused) {
+        if (isPaused) {
+            pressedKeys.clear()
+        } else {
+            runCatching { focusRequester.requestFocus() }
+        }
     }
 
     LaunchedEffect(isPaused, settings.targetFps, virtualViewWidth) {
@@ -159,6 +163,10 @@ fun GameScreen(
                     return@onKeyEvent true
                 }
                 if (isNewDown && k == Key.M) {
+                    onOpenMap()
+                    return@onKeyEvent true
+                }
+                if (isNewDown && k == Key.V) {
                     onTriggerRealityShift()
                     return@onKeyEvent true
                 }
