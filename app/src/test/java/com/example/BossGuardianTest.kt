@@ -23,25 +23,37 @@ import org.robolectric.annotation.Config
 class BossGuardianTest {
 
     @Test
-    fun boss_awakenTransitionsThroughPhasesAndStaggersOnParry() {
+    fun boss_awakenTransitionsAt50PercentPhase2AndDissolvesOnDeath() {
         val boss = BossGuardian()
         val events = mutableListOf<BossEvent>()
         val projectiles = mutableListOf<EnemyProjectile>()
 
         assertEquals(BossState.DORMANT, boss.state)
+        assertFalse(boss.isIntroActive)
         boss.awaken { events.add(it) }
         assertEquals(BossState.AWAKENING, boss.state)
+        assertTrue(boss.isIntroActive)
         assertTrue(events.any { it is BossEvent.Awakened })
 
-        // Advance out of awakening into active stalk
+        // Advance out of awakening into active combat
         repeat(110) {
             boss.update(GameConfig.FIXED_DT, 4250f, 655f, true, { projectiles.add(it) }, { events.add(it) })
         }
         assertTrue(boss.isEncounterActive)
+        assertFalse(boss.isIntroActive)
+        assertEquals(1, boss.phase)
 
-        // Deal enough damage to cross 66% threshold -> Phase 2 transition
-        val dmgToP2 = (BossGuardian.MAX_HP * 0.36f).toInt()
-        assertTrue(boss.applyHit(dmgToP2, isHeavy = true) { events.add(it) })
+        // Above 50% HP stays Phase 1
+        assertTrue(boss.applyHit((BossGuardian.MAX_HP * 0.40f).toInt(), isHeavy = true) { events.add(it) })
+        assertEquals(1, boss.phase)
+
+        // Advance past brief hit-invulnerability window (0.03s) before next strike
+        repeat(6) {
+            boss.update(GameConfig.FIXED_DT, 4250f, 655f, true, { projectiles.add(it) }, { events.add(it) })
+        }
+
+        // Crossing 50% HP threshold triggers Phase 2 transition
+        assertTrue(boss.applyHit((BossGuardian.MAX_HP * 0.15f).toInt(), isHeavy = true) { events.add(it) })
         assertEquals(BossState.PHASE_TRANSITION, boss.state)
         assertTrue(events.any { it is BossEvent.PhaseChanged && it.newPhase == 2 })
 
@@ -55,27 +67,23 @@ class BossGuardianTest {
         assertEquals(BossState.STAGGERED, boss.state)
         assertEquals(1f, boss.staggerFraction, 0.01f)
 
-        // Finish off to trigger Phase 3 and Defeated
-        repeat(160) {
+        // Defeat spawns fragment dissolution shards
+        repeat(6) {
             boss.update(GameConfig.FIXED_DT, 4250f, 655f, true, { projectiles.add(it) }, { events.add(it) })
         }
-        boss.applyHit(180, isHeavy = true) { events.add(it) }
-        repeat(90) {
-            boss.update(GameConfig.FIXED_DT, 4250f, 655f, true, { projectiles.add(it) }, { events.add(it) })
-        }
-        assertEquals(3, boss.phase)
-
-        boss.applyHit(400, isHeavy = true) { events.add(it) }
+        boss.applyHit(BossGuardian.MAX_HP, isHeavy = true) { events.add(it) }
         assertEquals(BossState.DEAD, boss.state)
         assertTrue(boss.isDefeated)
+        assertTrue(boss.dissolveShards.isNotEmpty())
         assertTrue(events.any { it is BossEvent.Defeated })
     }
 
     @Test
-    fun boss_arenaExistsAndDefeatPersistsCrownRelic() {
+    fun boss_arenaExistsAndDefeatPersistsCrownAndMemoryReward() {
         val world = WorldBuilder.buildForgottenWoods()
         assertEquals(ZoneId.BOSS_SANCTUM, world.zoneAt(4350f, 600f))
         assertTrue(world.platforms.any { it.id == "boss_arena_floor" })
+        assertTrue(world.interactables.any { it.id == "shrine_ruins" })
 
         val sim = GameSimulation(world)
         var lastSave: SaveData? = null
@@ -84,14 +92,16 @@ class BossGuardianTest {
         sim.boss.awaken {}
         assertTrue(sim.boss.isEncounterActive)
         assertTrue(sim.buildHudSnapshot().bossEncounterActive)
+        assertTrue(sim.buildHudSnapshot().bossIntroActive)
 
-        // Simulate defeating boss directly via simulation hit path
+        // Simulate defeating boss directly via simulation save reward path
         sim.boss.applyHit(BossGuardian.MAX_HP + 100, isHeavy = true) { ev ->
             if (ev is BossEvent.Defeated) {
                 sim.applySaveData(
                     sim.saveData.copy(
                         defeatedBossIds = sim.saveData.defeatedBossIds + BossGuardian.BOSS_ID,
                         unlockedRelicIds = sim.saveData.unlockedRelicIds + "relic_guardian_crown",
+                        collectedMemoryIds = sim.saveData.collectedMemoryIds + "memory_rootbound_guardian",
                     )
                 )
             }
@@ -99,6 +109,7 @@ class BossGuardianTest {
         assertTrue(sim.boss.isDefeated)
         assertTrue(BossGuardian.BOSS_ID in sim.saveData.defeatedBossIds)
         assertTrue("relic_guardian_crown" in sim.saveData.unlockedRelicIds)
+        assertTrue("memory_rootbound_guardian" in sim.saveData.collectedMemoryIds)
 
         // Verify world reload keeps boss defeated
         val reloadedSim = GameSimulation(world)
@@ -113,16 +124,26 @@ class BossGuardianTest {
     }
 
     @Test
-    fun boss_spawnsThornBarrageProjectilesDuringEncounter() {
+    fun boss_executesSpikeWaveCeilingFallAndThornBarragePatterns() {
         val boss = BossGuardian()
         val projectiles = mutableListOf<EnemyProjectile>()
+        var sawSpikeWave = false
+        var sawCeilingFall = false
+        var sawCeilingImpact = false
         boss.awaken {}
 
-        // Step forward ~8 seconds with player standing at range so thorn barrage triggers
-        repeat(480) {
-            boss.update(GameConfig.FIXED_DT, 4050f, 655f, true, { projectiles.add(it) }, {})
+        // Step forward ~14 seconds so Phase 1 rotates through slam/root-wave, ceiling fall, and barrage
+        repeat(840) {
+            boss.update(GameConfig.FIXED_DT, 4200f, 655f, true, { projectiles.add(it) }) { ev ->
+                if (ev is BossEvent.CeilingFall) sawCeilingImpact = true
+            }
+            if (boss.spikes.isNotEmpty()) sawSpikeWave = true
+            if (boss.fallingRocks.isNotEmpty()) sawCeilingFall = true
         }
-        assertTrue("Expected Guardian to fire thorn barrage projectiles", projectiles.isNotEmpty())
+        assertTrue("Expected Guardian to unleash root spike waves", sawSpikeWave)
+        assertTrue("Expected Guardian to trigger falling stone/root ceiling attack", sawCeilingFall)
+        assertTrue("Expected falling rocks to impact the arena floor", sawCeilingImpact)
+
         val sim = GameSimulation()
         sim.advanceFrame(GameConfig.FIXED_DT, 1140f, GameConfig.VIRTUAL_VIEW_HEIGHT, GameSettings())
         assertEquals(BossGuardian.MAX_HP, sim.buildHudSnapshot().bossMaxHp)

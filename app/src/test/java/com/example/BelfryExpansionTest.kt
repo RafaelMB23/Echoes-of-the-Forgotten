@@ -36,7 +36,7 @@ class BelfryExpansionTest {
     }
 
     @Test
-    fun guardianExposesLeapTargetAndThreePhases() {
+    fun guardianExposesLeapTargetAndPhaseTwoBelowFiftyPercent() {
         val guardian = BossGuardian()
         val projectiles = mutableListOf<EnemyProjectile>()
         guardian.awaken {}
@@ -47,18 +47,19 @@ class BelfryExpansionTest {
             guardian.update(GameConfig.FIXED_DT, 4200f, 655f, true, { projectiles.add(it) }, {})
         }
 
-        // Drop below 66% -> phase 2, below 33% -> phase 3
+        // Above 50% remains Phase 1
         guardian.applyHit((BossGuardian.MAX_HP * 0.40f).toInt(), isHeavy = true) {}
-        repeat(90) {
+        repeat(10) {
             guardian.update(GameConfig.FIXED_DT, 4200f, 655f, true, { projectiles.add(it) }, {})
         }
-        assertTrue(guardian.phase >= 2)
+        assertEquals(1, guardian.phase)
 
-        guardian.applyHit((BossGuardian.MAX_HP * 0.35f).toInt(), isHeavy = true) {}
+        // Below 50% transitions into enraged Phase 2
+        guardian.applyHit((BossGuardian.MAX_HP * 0.16f).toInt(), isHeavy = true) {}
         repeat(90) {
             guardian.update(GameConfig.FIXED_DT, 4200f, 655f, true, { projectiles.add(it) }, {})
         }
-        assertEquals(3, guardian.phase)
+        assertEquals(2, guardian.phase)
     }
 
     @Test

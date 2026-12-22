@@ -69,6 +69,16 @@ object BossRenderer {
             scope.drawRootSpike(sp)
         }
 
+        // Falling ceiling stone boulders & root clusters with clear floor telegraphs
+        for (rk in boss.fallingRocks) {
+            scope.drawFallingRock(rk, boss.animTime)
+        }
+
+        // Death dissolution fragments (bark chunks, mossy stone shards, glowing cyan rune crystals)
+        if (boss.dissolveShards.isNotEmpty()) {
+            scope.drawDissolveShards(boss.dissolveShards)
+        }
+
         // Unparryable leap crush crimson landing ring
         if (boss.state == BossState.LEAP_PREPARE || boss.state == BossState.LEAP_AIR) {
             val pulse = 0.65f + 0.35f * sin(boss.animTime * 22f)
@@ -121,12 +131,11 @@ object BossRenderer {
             BossState.IDLE_STALK -> stalkSwing * 14f
             else -> sin(boss.animTime * 2.2f) * 10f
         }
-        // Core always glows bright cyan in Phase 1/2, shifting intensely toward crimson-cyan in Phase 3
+        // Core & runes glow vivid pale-cyan in Phase 1, intensifying to blazing electric cyan in Phase 2 (<50% HP)
         val coreColor = when {
             hurtFlash -> Color.White
-            boss.state == BossState.DORMANT -> Color(0xFF3E6166)
-            boss.phase == 3 -> CrimsonVital
-            boss.phase == 2 -> Color(0xFF38BDF8)
+            boss.state == BossState.DORMANT -> Color(0xFF476975)
+            boss.phase >= 2 -> Color(0xFF38F2FF)
             else -> EchoCyan
         }
 
@@ -430,73 +439,72 @@ object BossRenderer {
         crouch: Float,
         breathe: Float,
     ) {
-        val frame: ImageBitmap = when (boss.state) {
-            BossState.DORMANT, BossState.AWAKENING, BossState.PHASE_TRANSITION -> sprites.bossIdle
-            BossState.ATTACK_SWEEP -> sprites.bossF2Sweep
-            BossState.ATTACK_SLAM, BossState.LEAP_AIR, BossState.LEAP_LAND ->
-                if (boss.phase >= 2) sprites.bossF2Sweep else sprites.bossF1Slam
-            BossState.PREPARE_SWEEP, BossState.PREPARE_BARRAGE, BossState.LEAP_PREPARE -> sprites.bossF2Charge
-            BossState.IDLE_STALK, BossState.PREPARE_SLAM, BossState.STAGGERED ->
-                if (boss.phase >= 2) sprites.bossF2Charge else sprites.bossF1Stalk
-            else -> sprites.bossIdle
-        }
+        // Primary visual: exact extracted reference art for The Rootbound Guardian!
+        val frame: ImageBitmap = sprites.bossRootboundRef
 
         // Ground contact shadow
         drawOval(
             color = Color.Black.copy(alpha = 0.62f * alpha),
-            topLeft = Offset(-86f, -14f),
-            size = Size(172f, 28f),
+            topLeft = Offset(-98f, -15f),
+            size = Size(196f, 30f),
         )
 
-        // Phase 2/3 radial aura + rotating energy vortex behind the Rootbound Guardian
-        if (boss.phase >= 2 && boss.state != BossState.DORMANT) {
-            val auraPulse = 0.72f + 0.28f * sin(boss.animTime * 6.0f)
-            val center = Offset(0f, -110f + crouch)
+        // Glowing cyan rune aura pulsing brighter in Phase 2 (<50% HP) & during attacks
+        val auraActive = boss.state != BossState.DORMANT
+        if (auraActive) {
+            val phase2 = boss.phase >= 2
+            val auraPulse = 0.72f + 0.28f * sin(boss.animTime * if (phase2) 8.0f else 3.2f)
+            val center = Offset(0f, -124f + crouch)
+            val auraRadius = if (phase2) 190f else 132f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(coreColor.copy(alpha = 0.42f * auraPulse * alpha), Color.Transparent),
+                    colors = listOf(
+                        coreColor.copy(alpha = (if (phase2) 0.44f else 0.16f) * auraPulse * alpha),
+                        Color.Transparent,
+                    ),
                     center = center,
-                    radius = 166f,
+                    radius = auraRadius,
                 ),
-                radius = 166f,
+                radius = auraRadius,
                 center = center,
             )
-            rotate(degrees = boss.animTime * (if (boss.phase >= 3) 82f else 48f), pivot = center) {
-                for (i in 0..2) {
-                    drawArc(
-                        color = coreColor.copy(alpha = 0.42f * auraPulse * alpha),
-                        startAngle = i * 120f,
-                        sweepAngle = 72f,
-                        useCenter = false,
-                        topLeft = Offset(center.x - 108f, center.y - 108f),
-                        size = Size(216f, 216f),
-                        style = Stroke(width = 4.2f, cap = StrokeCap.Round),
-                    )
+            if (phase2) {
+                rotate(degrees = boss.animTime * 74f, pivot = center) {
+                    for (i in 0..3) {
+                        drawArc(
+                            color = coreColor.copy(alpha = 0.56f * auraPulse * alpha),
+                            startAngle = i * 90f,
+                            sweepAngle = 56f,
+                            useCenter = false,
+                            topLeft = Offset(center.x - 118f, center.y - 118f),
+                            size = Size(236f, 236f),
+                            style = Stroke(width = 4.0f, cap = StrokeCap.Round),
+                        )
+                    }
                 }
             }
         }
 
-        val targetH = when (frame) {
-            sprites.bossIdle -> 238f
-            sprites.bossF1Slam -> 220f
-            sprites.bossF2Sweep -> 236f
-            else -> 196f
+        val targetH = when (boss.state) {
+            BossState.ATTACK_SLAM, BossState.LEAP_LAND -> 262f
+            BossState.PREPARE_CEILING_FALL, BossState.AWAKENING, BossState.PHASE_TRANSITION -> 286f
+            else -> 274f
         }
         val aspect = frame.width.toFloat() / frame.height.toFloat().coerceAtLeast(1f)
         val targetW = targetH * aspect
-        // bossF2Sweep projects its arc leftward on the sprite sheet; flip so it faces active attack direction
-        val spriteFacesRight = frame != sprites.bossF2Sweep
-        val scaleFlip = if (spriteFacesRight) boss.facing.sign else -boss.facing.sign
+        // Reference Guardian sprite faces LEFT toward the Warden; flip horizontally when facing RIGHT.
+        val scaleFlip = if (boss.facing.sign < 0f) 1f else -1f
         val filter = when {
-            hurtFlash -> ColorFilter.tint(Color.White.copy(alpha = 0.68f), BlendMode.SrcAtop)
-            boss.phase == 3 -> ColorFilter.tint(CrimsonVital.copy(alpha = 0.22f), BlendMode.SrcAtop)
+            hurtFlash -> ColorFilter.tint(Color.White.copy(alpha = 0.72f), BlendMode.SrcAtop)
+            boss.phase >= 2 && boss.state != BossState.DEAD ->
+                ColorFilter.tint(Color(0xFF42E8FF).copy(alpha = 0.16f + 0.08f * sin(boss.animTime * 9f)), BlendMode.SrcAtop)
             else -> null
         }
 
         // Dynamic breathing swell, stomping roll tilt, coil squash, and impact crush
-        val breathRate = 2.0f + boss.phase * 0.65f
+        val breathRate = if (boss.phase >= 2) 4.0f else 2.2f
         val breathWave = sin(boss.animTime * breathRate)
-        var sqX = 1f - breathWave * 0.018f
+        var sqX = 1f - breathWave * 0.020f
         var sqY = 1f + breathWave * 0.032f
         var tiltDeg = 0f
         var stompBob = 0f
@@ -544,13 +552,18 @@ object BossRenderer {
                 tiltDeg = sin(boss.animTime * 11f) * 5.5f - 6f
                 stompBob = 8f
             }
+            BossState.PREPARE_CEILING_FALL, BossState.ATTACK_CEILING_FALL -> {
+                sqX = 1.09f
+                sqY = 1.04f
+                tiltDeg = -5f
+                stompBob = -10f
+            }
             else -> {}
         }
 
         translate(left = lungeX, top = stompBob + crouch * 0.35f + breathe * 0.35f) {
             scale(scaleX = scaleFlip * sqX, scaleY = sqY, pivot = Offset.Zero) {
-                val orientedTilt = if (spriteFacesRight) tiltDeg else -tiltDeg
-                rotate(degrees = orientedTilt, pivot = Offset(0f, -targetH * 0.40f)) {
+                rotate(degrees = -tiltDeg, pivot = Offset(0f, -targetH * 0.40f)) {
                     drawImage(
                         image = frame,
                         dstOffset = IntOffset((-targetW / 2f).roundToInt(), (-targetH).roundToInt()),
@@ -562,54 +575,69 @@ object BossRenderer {
                 }
             }
 
-            // Sweeping glowing cyan/gold slash arcs during Boss SLAM / SWEEP attacks
-            if (boss.state == BossState.ATTACK_SWEEP || boss.state == BossState.ATTACK_SLAM) {
-                val sweepCol = if (boss.phase >= 3) CrimsonVital else if (boss.phase == 2) EmberGold else EchoCyan
-                val pulse = 0.75f + 0.25f * sin(boss.animTime * 30f)
+            // Sweeping glowing cyan slash arcs & ground smash lightning matching reference photo
+            if (boss.state == BossState.ATTACK_SWEEP || boss.state == BossState.ATTACK_SLAM || boss.state == BossState.LEAP_LAND) {
+                val sweepCol = if (boss.phase >= 2) Color(0xFF4BF6FF) else EchoCyan
+                val pulse = 0.78f + 0.22f * sin(boss.animTime * 32f)
                 scale(scaleX = boss.facing.sign, scaleY = 1f, pivot = Offset.Zero) {
                     if (boss.state == BossState.ATTACK_SWEEP) {
                         drawArc(
-                            color = sweepCol.copy(alpha = 0.85f * pulse),
-                            startAngle = -50f,
-                            sweepAngle = 148f,
+                            color = sweepCol.copy(alpha = 0.88f * pulse),
+                            startAngle = -52f,
+                            sweepAngle = 152f,
                             useCenter = false,
                             topLeft = Offset(-36f, -182f),
-                            size = Size(220f, 162f),
+                            size = Size(232f, 168f),
                             style = Stroke(width = 16f, cap = StrokeCap.Round),
                         )
                         drawArc(
-                            color = Color.White.copy(alpha = 0.9f * pulse),
-                            startAngle = -44f,
-                            sweepAngle = 136f,
+                            color = Color.White.copy(alpha = 0.92f * pulse),
+                            startAngle = -46f,
+                            sweepAngle = 140f,
                             useCenter = false,
                             topLeft = Offset(-36f, -182f),
-                            size = Size(220f, 162f),
+                            size = Size(232f, 168f),
                             style = Stroke(width = 5f, cap = StrokeCap.Round),
                         )
                     } else {
                         drawOval(
                             brush = Brush.radialGradient(
-                                colors = listOf(sweepCol.copy(alpha = 0.55f * pulse), Color.Transparent),
-                                center = Offset(90f, -6f),
-                                radius = 110f,
+                                colors = listOf(Color.White.copy(alpha = 0.60f * pulse), sweepCol.copy(alpha = 0.52f * pulse), Color.Transparent),
+                                center = Offset(92f, -6f),
+                                radius = 126f,
                             ),
-                            topLeft = Offset(-20f, -34f),
-                            size = Size(220f, 56f),
+                            topLeft = Offset(-34f, -42f),
+                            size = Size(252f, 72f),
                         )
+                        // Jagged cyan lightning cracks radiating from impact fist
+                        for (b in 0..3) {
+                            val bx = 42f + b * 36f
+                            drawLine(
+                                color = Color.White.copy(alpha = 0.9f * pulse),
+                                start = Offset(bx, -6f),
+                                end = Offset(bx + (if (b % 2 == 0) 24f else -18f), -58f - (b % 2) * 26f),
+                                strokeWidth = 3.0f,
+                                cap = StrokeCap.Round,
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Telegraph ring (gold = parryable, crimson = unparryable crush) & Stagger stars
-        if (isTelegraph) {
+        // Telegraph ring (gold = parryable, crimson = unparryable crush, cyan = ceiling fall roar)
+        if (isTelegraph || boss.state == BossState.PREPARE_CEILING_FALL) {
             val flash = 0.65f + 0.35f * sin(boss.animTime * 28f)
             val isUnparryable = boss.state == BossState.LEAP_PREPARE
-            val ringCol = if (isUnparryable) CrimsonVital else EmberGold
-            val fistCenter = Offset(boss.facing.sign * 66f, -86f + crouch)
+            val ringCol = when (boss.state) {
+                BossState.LEAP_PREPARE -> CrimsonVital
+                BossState.PREPARE_CEILING_FALL -> EchoCyan
+                else -> EmberGold
+            }
+            val fistCenter = Offset(boss.facing.sign * 86f, -96f + crouch)
             drawCircle(
                 color = ringCol.copy(alpha = 0.92f * flash),
-                radius = 36f + 10f * flash,
+                radius = 38f + 12f * flash,
                 center = fistCenter,
                 style = Stroke(width = if (isUnparryable) 5.2f else 4.4f),
             )
@@ -622,10 +650,262 @@ object BossRenderer {
         if (boss.state == BossState.STAGGERED) {
             for (i in 0..2) {
                 val ang = boss.animTime * 4.5f + i * 2.094f
-                val ox = cos(ang) * 44f
-                val oy = -196f + sin(ang * 2f) * 6f
-                drawCircle(color = EmberGold, radius = 5.5f, center = Offset(ox, oy))
+                val ox = cos(ang) * 48f
+                val oy = -238f + sin(ang * 2f) * 6f
+                drawCircle(color = EmberGold, radius = 6.0f, center = Offset(ox, oy))
             }
+        }
+    }
+
+    private fun DrawScope.drawFallingRock(rk: BossFallingRock, animTime: Float) {
+        if (rk.age < rk.telegraphDuration) {
+            val p = rk.telegraphProgress
+            val pulse = 0.72f + 0.28f * sin(animTime * 24f + rk.id)
+            // Floor warning rune shadow & vertical cyan/gold shaft
+            drawOval(
+                color = CrimsonVital.copy(alpha = (0.18f + 0.42f * p) * pulse),
+                topLeft = Offset(rk.x - rk.radius * 1.15f, rk.groundY - 9f),
+                size = Size(rk.radius * 2.3f, 18f),
+            )
+            drawOval(
+                color = EchoCyan.copy(alpha = (0.45f + 0.50f * p) * pulse),
+                topLeft = Offset(rk.x - rk.radius * (1.25f - 0.35f * p), rk.groundY - 8f),
+                size = Size(rk.radius * (2.5f - 0.7f * p), 16f),
+                style = Stroke(width = 2.4f),
+            )
+            drawLine(
+                color = EchoCyan.copy(alpha = 0.32f * p),
+                start = Offset(rk.x, rk.groundY - 400f),
+                end = Offset(rk.x, rk.groundY - 4f),
+                strokeWidth = 2.0f + 2.0f * p,
+            )
+            return
+        }
+
+        val alpha = if (rk.hasImpacted) (rk.impactFade / 0.40f).coerceIn(0f, 1f) else 1f
+        val r = rk.radius
+        translate(left = rk.x, top = rk.y) {
+            rotate(degrees = rk.age * 165f + rk.id * 37f, pivot = Offset.Zero) {
+                val boulder = Path().apply {
+                    moveTo(-r * 0.9f, -r * 0.25f)
+                    lineTo(-r * 0.35f, -r * 0.95f)
+                    lineTo(r * 0.48f, -r * 0.80f)
+                    lineTo(r * 0.98f, -r * 0.08f)
+                    lineTo(r * 0.55f, r * 0.85f)
+                    lineTo(-r * 0.42f, r * 0.92f)
+                    close()
+                }
+                drawPath(boulder, color = (if (rk.isRooted) BarkMid else StoneMoss).copy(alpha = alpha))
+                drawPath(boulder, color = BarkDark.copy(alpha = alpha), style = Stroke(width = 2.4f, join = StrokeJoin.Round))
+                // Glowing cyan fissure rune across the falling boulder/root chunk
+                drawLine(
+                    color = EchoCyan.copy(alpha = 0.90f * alpha),
+                    start = Offset(-r * 0.4f, -r * 0.35f),
+                    end = Offset(r * 0.42f, r * 0.30f),
+                    strokeWidth = 2.8f,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+
+    private fun DrawScope.drawDissolveShards(shards: List<BossDissolveShard>) {
+        for (sh in shards) {
+            val a = (sh.life / sh.maxLife).coerceIn(0f, 1f)
+            translate(left = sh.x, top = sh.y) {
+                rotate(degrees = sh.rotation * 57.3f, pivot = Offset.Zero) {
+                    val s = sh.size
+                    val p = Path().apply {
+                        moveTo(0f, -s)
+                        lineTo(s * 0.72f, 0f)
+                        lineTo(0f, s)
+                        lineTo(-s * 0.72f, 0f)
+                        close()
+                    }
+                    val fill = when {
+                        sh.isCyanRune -> EchoCyan.copy(alpha = a * 0.95f)
+                        sh.isStone -> StoneMoss.copy(alpha = a * 0.90f)
+                        else -> BarkLight.copy(alpha = a * 0.90f)
+                    }
+                    drawPath(p, color = fill)
+                    if (sh.isCyanRune) {
+                        drawPath(p, color = Color.White.copy(alpha = a * 0.85f), style = Stroke(width = 1.6f))
+                    } else {
+                        drawPath(p, color = BarkDark.copy(alpha = a * 0.75f), style = Stroke(width = 1.4f))
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Renders the moonlit circular ruined arena inside the Rootbound Sanctum (x: 3840..4960),
+     * matching the attached reference image: luminous full moon, gothic pointed stone arches,
+     * stepped balustrades, gnarled framing root trees with cyan blossoms, and carved rune floor ring.
+     */
+    fun drawRootboundArenaBackdrop(
+        scope: DrawScope,
+        time: Float,
+        phase2: Boolean,
+        camLeft: Float,
+        camRight: Float,
+    ) {
+        if (camRight < 3720f || camLeft > 5120f) return
+        val arenaCenterX = 4400f
+        val groundY = 655f
+
+        // Colossal luminous full moon centered directly behind the Guardian's sanctum
+        val moonCenter = Offset(arenaCenterX, 215f)
+        val moonGlow = 0.85f + 0.15f * sin(time * 1.4f)
+        scope.drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFDCEFFF).copy(alpha = 0.34f * moonGlow),
+                    Color(0xFF69A8D8).copy(alpha = 0.14f * moonGlow),
+                    Color.Transparent,
+                ),
+                center = moonCenter,
+                radius = 340f,
+            ),
+            radius = 340f,
+            center = moonCenter,
+        )
+        scope.drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFF3F8FF), Color(0xFFB8D4EB), Color(0xFF7CA0BE)),
+                center = Offset(moonCenter.x - 35f, moonCenter.y - 35f),
+                radius = 165f,
+            ),
+            radius = 152f,
+            center = moonCenter,
+        )
+        // Subtle lunar crater washes
+        scope.drawCircle(Color(0x285B7894), radius = 38f, center = Offset(arenaCenterX - 42f, 185f))
+        scope.drawCircle(Color(0x224E6A85), radius = 26f, center = Offset(arenaCenterX + 48f, 240f))
+        scope.drawCircle(Color(0x1E4E6A85), radius = 20f, center = Offset(arenaCenterX - 18f, 276f))
+
+        // Flanking gothic pointed stone arches & balustrades
+        val archStone = Color(0xFF283748)
+        val archTrim = Color(0xFF475C72)
+        val archXs = listOf(3985f, 4155f, 4645f, 4815f)
+        for (ax in archXs) {
+            // Stone pillar
+            scope.drawRect(
+                color = archStone.copy(alpha = 0.88f),
+                topLeft = Offset(ax - 18f, 290f),
+                size = Size(36f, groundY - 290f),
+            )
+            scope.drawRect(
+                color = archTrim.copy(alpha = 0.50f),
+                topLeft = Offset(ax - 18f, 290f),
+                size = Size(8f, groundY - 290f),
+            )
+            // Pointed gothic arch rib toward neighboring pillar
+            val span = if (ax < arenaCenterX) 170f else -170f
+            val archPath = Path().apply {
+                moveTo(ax, 330f)
+                quadraticTo(ax + span * 0.18f, 215f, ax + span * 0.5f, 195f)
+                quadraticTo(ax + span * 0.82f, 215f, ax + span, 330f)
+            }
+            scope.drawPath(archPath, color = archStone.copy(alpha = 0.82f), style = Stroke(width = 24f))
+            scope.drawPath(archPath, color = archTrim.copy(alpha = 0.52f), style = Stroke(width = 4f))
+        }
+
+        // Stone balustrade rails & side steps
+        for (bx in listOf(3920f, 4680f)) {
+            scope.drawRect(Color(0xFF22303F).copy(alpha = 0.82f), Offset(bx, 560f), Size(200f, 14f))
+            for (k in 0..5) {
+                scope.drawRect(Color(0xFF2D3F52).copy(alpha = 0.82f), Offset(bx + 14f + k * 32f, 574f), Size(14f, 42f))
+            }
+            // Stepped ruin dais
+            for (s in 0..2) {
+                scope.drawRect(
+                    color = Color(0xFF253445).copy(alpha = 0.85f),
+                    topLeft = Offset(bx - 10f + s * 14f, 616f + s * 13f),
+                    size = Size(220f - s * 28f, 14f),
+                )
+            }
+        }
+
+        // Circular carved rune stone arena floor medallion
+        val runeTint = if (phase2) Color(0xFF42F2FF) else EchoCyan
+        val runePulse = 0.65f + 0.35f * sin(time * if (phase2) 6.5f else 2.2f)
+        scope.drawOval(
+            color = Color(0xFF1F2B38).copy(alpha = 0.88f),
+            topLeft = Offset(arenaCenterX - 360f, groundY - 12f),
+            size = Size(720f, 34f),
+        )
+        scope.drawOval(
+            color = runeTint.copy(alpha = (if (phase2) 0.58f else 0.30f) * runePulse),
+            topLeft = Offset(arenaCenterX - 280f, groundY - 8f),
+            size = Size(560f, 24f),
+            style = Stroke(width = if (phase2) 3.2f else 2.0f),
+        )
+
+        // Glowing blue wildflowers & mist wisps anchoring the framing roots
+        val flowerXs = listOf(3930f, 3968f, 4050f, 4740f, 4820f, 4875f)
+        for ((idx, fx) in flowerXs.withIndex()) {
+            val glow = 0.68f + 0.32f * sin(time * 2.5f + idx * 1.4f)
+            scope.drawCircle(EchoCyan.copy(alpha = 0.32f * glow), radius = 16f, center = Offset(fx, groundY - 18f))
+            scope.drawCircle(Color(0xFFB5F4FF), radius = 3.5f, center = Offset(fx, groundY - 18f))
+        }
+
+        // Low drifting midnight mist across arena floor
+        for (i in 0..3) {
+            val drift = sin(time * 0.45f + i * 1.7f) * 48f
+            val mx = arenaCenterX - 300f + i * 200f + drift
+            scope.drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF7CA7C9).copy(alpha = 0.14f), Color.Transparent),
+                    center = Offset(mx, groundY - 12f),
+                    radius = 155f,
+                ),
+                topLeft = Offset(mx - 155f, groundY - 54f),
+                size = Size(310f, 82f),
+            )
+        }
+    }
+
+    /**
+     * Ornate gnarled root + cyan rune seal barrier closing the boss arena exits.
+     */
+    fun drawArenaSeal(
+        scope: DrawScope,
+        x: Float,
+        time: Float,
+        activeCombat: Boolean,
+    ) {
+        val pulse = 0.72f + 0.28f * sin(time * (if (activeCombat) 6.5f else 3.2f))
+        val glowColor = if (activeCombat) EchoCyan else EmberGold
+        scope.drawRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color.Transparent, EmberGold.copy(alpha = 0.32f * pulse), glowColor.copy(alpha = 0.72f * pulse), Color.Transparent),
+                startX = x - 40f,
+                endX = x + 40f,
+            ),
+            topLeft = Offset(x - 40f, 165f),
+            size = Size(80f, 490f),
+        )
+        // Intertwined energy & root strands sealing the exit
+        for (s in -1..1) {
+            val strand = Path().apply {
+                moveTo(x + s * 10f, 175f)
+                cubicTo(x - s * 16f, 310f, x + s * 18f, 480f, x + s * 6f, 655f)
+            }
+            scope.drawPath(strand, color = BarkDark.copy(alpha = 0.85f), style = Stroke(width = 7f, cap = StrokeCap.Round))
+            scope.drawPath(strand, color = glowColor.copy(alpha = 0.88f * pulse), style = Stroke(width = 2.6f, cap = StrokeCap.Round))
+        }
+        // Floating cyan rune diamonds along the barrier
+        for (ry in listOf(260f, 390f, 520f)) {
+            val p = Path().apply {
+                moveTo(x, ry - 12f)
+                lineTo(x + 8f, ry)
+                lineTo(x, ry + 12f)
+                lineTo(x - 8f, ry)
+                close()
+            }
+            scope.drawPath(p, color = glowColor.copy(alpha = 0.92f * pulse))
+            scope.drawPath(p, color = Color.White.copy(alpha = 0.75f * pulse), style = Stroke(width = 1.4f))
         }
     }
 }

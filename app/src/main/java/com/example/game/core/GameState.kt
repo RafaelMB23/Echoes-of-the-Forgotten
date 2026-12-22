@@ -72,6 +72,7 @@ data class PlayerHudSnapshot(
     val equippedRelicCount: Int = 0,
     val customToastText: String? = null,
     val bossEncounterActive: Boolean = false,
+    val bossIntroActive: Boolean = false,
     val activeBossId: String? = null,
     val bossHp: Int = 0,
     val bossMaxHp: Int = 480,

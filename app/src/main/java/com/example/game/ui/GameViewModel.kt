@@ -120,7 +120,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 BossEvent.Awakened, is BossEvent.PhaseChanged, BossEvent.Roar -> {
                     if (bossId == BossGuardian.BOSS_ID) soundEngine.playBossRoar() else soundEngine.playBellToll()
                 }
-                BossEvent.HeavySlam -> {
+                BossEvent.HeavySlam, BossEvent.CeilingFall -> {
                     if (bossId == BossGuardian.BOSS_ID) soundEngine.playBossSlam() else soundEngine.playBellToll()
                 }
                 BossEvent.ThornShot -> {

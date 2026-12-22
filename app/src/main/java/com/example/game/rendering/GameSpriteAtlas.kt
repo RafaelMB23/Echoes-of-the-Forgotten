@@ -50,6 +50,7 @@ data class GameSpriteAtlas(
     val bossF1Slam: ImageBitmap,
     val bossF2Charge: ImageBitmap,
     val bossF2Sweep: ImageBitmap,
+    val bossRootboundRef: ImageBitmap,
     // VFX & Props
     val vfxSoulFlame: ImageBitmap,
     val vfxCyanSlash: ImageBitmap,
@@ -101,6 +102,7 @@ fun rememberGameSpriteAtlas(): GameSpriteAtlas {
     val bossF1Slam = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f1_slam)
     val bossF2Charge = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f2_charge)
     val bossF2Sweep = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f2_sweep)
+    val bossRootboundRef = ImageBitmap.imageResource(R.drawable.spr_boss_rootbound_ref)
 
     val flame = ImageBitmap.imageResource(R.drawable.spr_vfx_soul_flame)
     val slash = ImageBitmap.imageResource(R.drawable.spr_vfx_cyan_slash)
@@ -146,6 +148,7 @@ fun rememberGameSpriteAtlas(): GameSpriteAtlas {
             bossF1Slam = bossF1Slam,
             bossF2Charge = bossF2Charge,
             bossF2Sweep = bossF2Sweep,
+            bossRootboundRef = bossRootboundRef,
             vfxSoulFlame = flame,
             vfxCyanSlash = slash,
             propLantern = lantern,

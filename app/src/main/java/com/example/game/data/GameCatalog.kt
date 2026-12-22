@@ -140,6 +140,12 @@ object GameCatalog {
             zoneLabel = "Campanário Afundado",
             loreQuote = "“Os sinos dobraram uma última vez antes que a torre afundasse. Quem escuta seu som lembra quem foi esquecido.”",
         ),
+        MemoryDef(
+            id = "memory_rootbound_guardian",
+            title = "Eco das Raízes Ancestrais",
+            zoneLabel = "Santuário das Raízes",
+            loreQuote = "“Sob a lua pálida da Floresta Esquecida, o guardião de pedra e raízes descansou — confiando suas runas ao próximo vigia.”",
+        ),
     )
 
     val items: List<ItemDef> = listOf(
@@ -214,6 +220,7 @@ object GameCatalog {
             "memory_balcony" -> "Echo of the Shattered Moon"
             "memory_undercrypt" -> "Echo of the Guardian"
             "memory_belfry_bell" -> "Echo of the Broken Bell"
+            "memory_rootbound_guardian" -> "Echo of the Ancient Roots"
             else -> id
         }
     }
@@ -224,6 +231,7 @@ object GameCatalog {
             "memory_balcony" -> "Misty Glade"
             "memory_undercrypt" -> "Subterranean Gallery"
             "memory_belfry_bell" -> "Sunken Belfry"
+            "memory_rootbound_guardian" -> "Rootbound Sanctum"
             else -> ""
         }
     }
@@ -234,6 +242,7 @@ object GameCatalog {
             "memory_balcony" -> "“When the moon fractured, the bridges of light dissolved into silence — only echoes still remember the path.”"
             "memory_undercrypt" -> "“The Guardian among the roots protects no treasure. It watches over a memory too ancient to wake.”"
             "memory_belfry_bell" -> "“The bells tolled one final time before the tower sank. Whoever hears their ring remembers the forgotten.”"
+            "memory_rootbound_guardian" -> "“Beneath the pale moon of the Forgotten Woods, the guardian of stone and roots rested — entrusting its runes to the next watcher.”"
             else -> ""
         }
     }

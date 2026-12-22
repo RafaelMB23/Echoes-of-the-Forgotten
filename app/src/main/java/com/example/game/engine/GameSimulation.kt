@@ -491,6 +491,27 @@ class GameSimulation(
     }
 
     private fun updateBossAndHazards(dt: Float) {
+        // Fair respawn: auto-bind the Ruins shrine right outside the arena if player passes it before fighting
+        if (physics.x in 3440f..3720f && physics.isAlive && !boss.isDefeated && activeCheckpointId == "shrine_crypt") {
+            val ruinsShrine = world.interactables.firstOrNull { it.id == "shrine_ruins" }
+            if (ruinsShrine != null) {
+                physics.setCheckpoint(ruinsShrine.x, ruinsShrine.y - 6f)
+                activeCheckpointId = ruinsShrine.id
+                world = world.copy(
+                    interactables = world.interactables.map {
+                        if (it.id == ruinsShrine.id) it.copy(activated = true) else it
+                    }
+                )
+                saveData = saveData.copy(
+                    checkpointId = ruinsShrine.id,
+                    checkpointX = ruinsShrine.x,
+                    checkpointY = ruinsShrine.y - 6f,
+                    activatedShrineIds = saveData.activatedShrineIds + ruinsShrine.id,
+                )
+                onSaveChanged?.invoke(saveData)
+            }
+        }
+
         // Trigger encounter once player crosses the Sanctum threshold
         if (physics.x >= 3940f && physics.isAlive && boss.state == BossState.DORMANT) {
             boss.awaken(::handleBossEvent)
@@ -522,7 +543,7 @@ class GameSimulation(
                 val cx = (playerAtk.rect.centerX + boss.x) * 0.5f
                 val cy = boss.y - BossGuardian.HEIGHT * 0.45f
                 val crit = boss.state == BossState.STAGGERED
-                particles.emitImpactSparks(cx, cy, playerAtk.isHeavy || crit)
+                particles.emitRootboundHitBurst(cx, cy, playerAtk.isHeavy || crit)
                 camera.addTrauma(playerAtk.cameraTrauma)
                 hitstopTimer = maxOf(hitstopTimer, if (crit) 0.085f else playerAtk.hitstopSec)
                 val shownDmg = if (crit) (playerAtk.damage * 1.4f).toInt() else playerAtk.damage
@@ -576,6 +597,20 @@ class GameSimulation(
                     camera.addTrauma(0.28f)
                     particles.emitImpactSparks(physics.x, physics.y - 32f, heavy = true)
                     popups.add(CombatPopup("-${sp.damage}", physics.x, physics.y - 82f, -48f, 0.78f, 0.78f, PopupKind.PLAYER_HURT))
+                }
+            }
+        }
+
+        // Falling ceiling boulders & roots collision
+        for (rk in boss.fallingRocks) {
+            val hb = rk.hitbox ?: continue
+            if (!rk.didHitPlayer && physics.isAlive && hb.intersects(playerHurtbox)) {
+                rk.didHitPlayer = true
+                if (physics.applyDamage(rk.damage, if (physics.x >= rk.x) 1f else -1f, 200f, -220f)) {
+                    hitstopTimer = 0.07f
+                    camera.addTrauma(0.32f)
+                    particles.emitRootboundHitBurst(physics.x, physics.y - 36f, heavy = true)
+                    popups.add(CombatPopup("-${rk.damage}", physics.x, physics.y - 82f, -48f, 0.78f, 0.78f, PopupKind.PLAYER_HURT))
                 }
             }
         }
@@ -688,6 +723,10 @@ class GameSimulation(
                 camera.addTrauma(0.45f)
                 particles.emitLandingBurst(boss.x + boss.facing.sign * 85f, boss.groundY, heavy = true)
             }
+            BossEvent.CeilingFall -> {
+                camera.addTrauma(0.24f)
+                particles.emitLandingBurst(boss.fallingRocks.lastOrNull { it.hasImpacted }?.x ?: boss.x, boss.groundY, heavy = true)
+            }
             BossEvent.Roar -> {
                 camera.addTrauma(0.32f)
             }
@@ -696,6 +735,7 @@ class GameSimulation(
                 hitstopTimer = 0.16f
                 camera.addTrauma(0.75f)
                 particles.emitEchoBurst(boss.x, boss.y - 96f)
+                particles.emitRootboundHitBurst(boss.x, boss.y - 108f, heavy = true)
                 particles.emitHealBurst(boss.x, boss.y - 72f)
                 val nextInv = saveData.inventoryCounts.toMutableMap()
                 nextInv["item_echo_vial"] = (nextInv["item_echo_vial"] ?: 0) + 1
@@ -705,6 +745,7 @@ class GameSimulation(
                 saveData = saveData.copy(
                     defeatedBossIds = saveData.defeatedBossIds + BossGuardian.BOSS_ID,
                     unlockedRelicIds = saveData.unlockedRelicIds + "relic_guardian_crown",
+                    collectedMemoryIds = saveData.collectedMemoryIds + "memory_rootbound_guardian",
                     inventoryCounts = nextInv,
                     enemyKillCounts = nextKills,
                 )
@@ -739,6 +780,7 @@ class GameSimulation(
                 onCombatEvent?.invoke(CombatSoundEvent.BellToll)
                 particles.emitLandingBurst(bellkeeper.x, bellkeeper.groundY, heavy = true)
             }
+            BossEvent.CeilingFall -> Unit
             BossEvent.Roar -> {
                 camera.addTrauma(0.32f)
             }
@@ -1132,6 +1174,7 @@ class GameSimulation(
             equippedRelicCount = saveData.equippedRelicIds.size,
             customToastText = customToastText,
             bossEncounterActive = bellActive || guardianActive,
+            bossIntroActive = guardianActive && boss.isIntroActive,
             activeBossId = activeBossId,
             bossHp = if (bellActive) bellkeeper.health.hp else boss.health.hp,
             bossMaxHp = if (bellActive) BellkeeperBoss.MAX_HP else BossGuardian.MAX_HP,

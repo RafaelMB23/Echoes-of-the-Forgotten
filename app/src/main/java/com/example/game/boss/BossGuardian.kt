@@ -21,6 +21,8 @@ enum class BossState {
     ATTACK_SWEEP,
     PREPARE_BARRAGE,
     ATTACK_BARRAGE,
+    PREPARE_CEILING_FALL,
+    ATTACK_CEILING_FALL,
     LEAP_PREPARE,
     LEAP_AIR,
     LEAP_LAND,
@@ -79,10 +81,54 @@ data class BossShockwave(
     val isGold: Boolean = false,
 )
 
+data class BossFallingRock(
+    val id: Int,
+    val x: Float,
+    val startY: Float,
+    val groundY: Float,
+    var y: Float = startY,
+    var vy: Float = 0f,
+    var age: Float = 0f,
+    val telegraphDuration: Float = 0.68f,
+    val radius: Float = 28f,
+    val damage: Int = 20,
+    var hasImpacted: Boolean = false,
+    var impactFade: Float = 0.40f,
+    var didHitPlayer: Boolean = false,
+    val isRooted: Boolean = false,
+) {
+    val isFinished: Boolean get() = hasImpacted && impactFade <= 0f
+    val isFalling: Boolean get() = age >= telegraphDuration && !hasImpacted
+    val telegraphProgress: Float get() = (age / telegraphDuration).coerceIn(0f, 1f)
+
+    val hitbox: RectF2D?
+        get() = if (!isFalling) null else RectF2D(
+            left = x - radius * 0.82f,
+            top = y - radius * 0.82f,
+            right = x + radius * 0.82f,
+            bottom = y + radius * 0.82f,
+        )
+}
+
+data class BossDissolveShard(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var rotation: Float,
+    val rotSpeed: Float,
+    val size: Float,
+    var life: Float,
+    val maxLife: Float,
+    val isCyanRune: Boolean,
+    val isStone: Boolean,
+)
+
 sealed interface BossEvent {
     data object Awakened : BossEvent
     data class PhaseChanged(val newPhase: Int) : BossEvent
     data object HeavySlam : BossEvent
+    data object CeilingFall : BossEvent
     data object Roar : BossEvent
     data object Defeated : BossEvent
     data object ThornShot : BossEvent
@@ -138,9 +184,17 @@ class BossGuardian(
     var hitByCurrentPlayerSwing: Boolean = false
     val spikes: MutableList<BossRootSpike> = mutableListOf()
     val shockwaves: MutableList<BossShockwave> = mutableListOf()
+    val fallingRocks: MutableList<BossFallingRock> = mutableListOf()
+    val dissolveShards: MutableList<BossDissolveShard> = mutableListOf()
+    private var rockSeq: Int = 0
+    private var ceilingSpawnedInState: Boolean = false
+    private var sweepWaveSpawned: Boolean = false
 
     val isEncounterActive: Boolean
         get() = state != BossState.DORMANT && state != BossState.DEAD
+
+    val isIntroActive: Boolean
+        get() = state == BossState.AWAKENING
 
     val isDefeated: Boolean
         get() = state == BossState.DEAD
@@ -163,6 +217,8 @@ class BossGuardian(
         deathFade = 0f
         spikes.clear()
         shockwaves.clear()
+        fallingRocks.clear()
+        dissolveShards.clear()
     }
 
     fun resetToDormant() {
@@ -182,8 +238,12 @@ class BossGuardian(
         hitByCurrentPlayerSwing = false
         slamImpactEmitted = false
         shotFiredInState = false
+        ceilingSpawnedInState = false
+        sweepWaveSpawned = false
         spikes.clear()
         shockwaves.clear()
+        fallingRocks.clear()
+        dissolveShards.clear()
     }
 
     fun awaken(onEvent: (BossEvent) -> Unit) {
@@ -218,9 +278,37 @@ class BossGuardian(
             sp.age += dt
             if (sp.isFinished) spikes.removeAt(i)
         }
+        // Falling stone & root debris hazards from the ruined canopy
+        for (i in fallingRocks.indices.reversed()) {
+            val rk = fallingRocks[i]
+            rk.age += dt
+            if (rk.age >= rk.telegraphDuration && !rk.hasImpacted) {
+                rk.vy += (if (phase >= 2) 1580f else 1280f) * dt
+                rk.y += rk.vy * dt
+                if (rk.y >= rk.groundY - rk.radius * 0.4f) {
+                    rk.y = rk.groundY - rk.radius * 0.4f
+                    rk.hasImpacted = true
+                    shockwaves.add(BossShockwave(rk.x, rk.groundY, maxRadius = 86f, life = 0.30f, maxLife = 0.30f, isGold = false))
+                    onEvent(BossEvent.CeilingFall)
+                }
+            } else if (rk.hasImpacted) {
+                rk.impactFade -= dt
+            }
+            if (rk.isFinished) fallingRocks.removeAt(i)
+        }
+        // Update death dissolution shards
+        for (i in dissolveShards.indices.reversed()) {
+            val sh = dissolveShards[i]
+            sh.life -= dt
+            sh.x += sh.vx * dt
+            sh.y += sh.vy * dt
+            sh.vy -= if (sh.isCyanRune) 45f * dt else -110f * dt
+            sh.rotation += sh.rotSpeed * dt
+            if (sh.life <= 0f) dissolveShards.removeAt(i)
+        }
 
         if (state == BossState.DEAD) {
-            deathFade = (deathFade - dt * 0.55f).coerceAtLeast(0f)
+            deathFade = (deathFade - dt * 0.72f).coerceAtLeast(0f)
             return
         }
 
@@ -270,11 +358,7 @@ class BossGuardian(
 
             BossState.IDLE_STALK -> {
                 facing = if (dx >= 0f) Facing.RIGHT else Facing.LEFT
-                val moveSpeed = when (phase) {
-                    1 -> 92f
-                    2 -> 124f
-                    else -> 148f
-                }
+                val moveSpeed = if (phase >= 2) 142f else 98f
                 if (dist > 135f) {
                     vx = facing.sign * moveSpeed
                     x = (x + vx * dt).coerceIn(arenaMinX + 60f, arenaMaxX - 60f)
@@ -304,18 +388,24 @@ class BossGuardian(
                         BossShockwave(
                             x = x + facing.sign * 88f,
                             y = groundY,
-                            maxRadius = if (phase >= 3) 260f else 195f,
+                            maxRadius = if (phase >= 2) 250f else 198f,
                             life = 0.45f,
                             maxLife = 0.45f,
                         )
                     )
-                    // Spawn small root tremor spike ahead on Phase 2+
+                    // Always erupt a wave of ground root spikes ahead (longer & faster in Phase 2)
+                    spawnRootWave(
+                        startX = x + facing.sign * 136f,
+                        dir = facing.sign,
+                        count = if (phase >= 2) 4 else 3,
+                        spacing = 82f,
+                    )
                     if (phase >= 2) {
                         spawnRootWave(
-                            startX = x + facing.sign * 145f,
-                            dir = facing.sign,
-                            count = if (phase == 3) 4 else 2,
-                            spacing = 82f,
+                            startX = x - facing.sign * 125f,
+                            dir = -facing.sign,
+                            count = 2,
+                            spacing = 88f,
                         )
                     }
                     onEvent(BossEvent.HeavySlam)
@@ -327,16 +417,28 @@ class BossGuardian(
 
             BossState.PREPARE_SWEEP -> {
                 vx = 0f
+                sweepWaveSpawned = false
                 facing = if (dx >= 0f) Facing.RIGHT else Facing.LEFT
                 if (stateTimer <= 0f) {
                     state = BossState.ATTACK_SWEEP
-                    stateTimer = 0.32f
+                    stateTimer = 0.36f
                 }
             }
 
             BossState.ATTACK_SWEEP -> {
-                // Lunge forward slightly during sweep
-                x = (x + facing.sign * 210f * dt).coerceIn(arenaMinX + 60f, arenaMaxX - 60f)
+                // Ground root lunge charge forward + erupting root trail
+                val lungeSpeed = if (phase >= 2) 290f else 225f
+                x = (x + facing.sign * lungeSpeed * dt).coerceIn(arenaMinX + 60f, arenaMaxX - 60f)
+                if (!sweepWaveSpawned && stateTimer <= 0.24f) {
+                    sweepWaveSpawned = true
+                    spawnRootWave(
+                        startX = x + facing.sign * 112f,
+                        dir = facing.sign,
+                        count = if (phase >= 2) 3 else 2,
+                        spacing = 78f,
+                    )
+                    shockwaves.add(BossShockwave(x + facing.sign * 72f, groundY, maxRadius = 155f, life = 0.34f, maxLife = 0.34f))
+                }
                 if (stateTimer <= 0f) {
                     enterRecovery(baseSec = 0.78f)
                 }
@@ -359,7 +461,28 @@ class BossGuardian(
                     onEvent(BossEvent.ThornShot)
                 }
                 if (stateTimer <= 0f) {
-                    enterRecovery(baseSec = 0.82f)
+                    enterRecovery(baseSec = 0.80f)
+                }
+            }
+
+            BossState.PREPARE_CEILING_FALL -> {
+                vx = 0f
+                ceilingSpawnedInState = false
+                facing = if (dx >= 0f) Facing.RIGHT else Facing.LEFT
+                if (stateTimer <= 0f) {
+                    state = BossState.ATTACK_CEILING_FALL
+                    stateTimer = 0.42f
+                }
+            }
+
+            BossState.ATTACK_CEILING_FALL -> {
+                if (!ceilingSpawnedInState) {
+                    ceilingSpawnedInState = true
+                    spawnCeilingFall(playerX)
+                    onEvent(BossEvent.Roar)
+                }
+                if (stateTimer <= 0f) {
+                    enterRecovery(baseSec = 0.86f)
                 }
             }
 
@@ -403,11 +526,7 @@ class BossGuardian(
                 vx = 0f
                 if (stateTimer <= 0f) {
                     state = BossState.IDLE_STALK
-                    stateTimer = when (phase) {
-                        1 -> 1.05f
-                        2 -> 0.78f
-                        else -> 0.52f
-                    }
+                    stateTimer = if (phase >= 2) 0.56f else 0.98f
                 }
             }
         }
@@ -416,54 +535,44 @@ class BossGuardian(
     private fun chooseNextAttack(dist: Float, dx: Float) {
         facing = if (dx >= 0f) Facing.RIGHT else Facing.LEFT
         attackCounter++
-        when {
-            phase == 1 -> {
-                if (dist <= 210f && attackCounter % 2 == 1) {
-                    state = BossState.PREPARE_SLAM
-                    stateTimer = 0.76f
-                } else {
-                    state = BossState.PREPARE_BARRAGE
+        if (phase == 1) {
+            // Phase 1 (>50% HP): 3 clear telegraphed core patterns + thorn barrage at range
+            when (attackCounter % 3) {
+                1 -> {
+                    state = if (dist <= 260f) BossState.PREPARE_SLAM else BossState.PREPARE_SWEEP
+                    stateTimer = 0.72f
+                }
+                2 -> {
+                    state = BossState.PREPARE_CEILING_FALL
                     stateTimer = 0.62f
                 }
-            }
-            phase == 2 -> {
-                when (attackCounter % 4) {
-                    0 -> {
-                        state = BossState.LEAP_PREPARE
-                        stateTimer = 0.62f
-                    }
-                    1 -> {
-                        state = BossState.PREPARE_SLAM
-                        stateTimer = 0.66f
-                    }
-                    2 -> {
-                        state = BossState.PREPARE_SWEEP
-                        stateTimer = 0.60f
-                    }
-                    else -> {
-                        state = BossState.PREPARE_BARRAGE
-                        stateTimer = 0.56f
-                    }
+                else -> {
+                    state = if (dist > 290f) BossState.PREPARE_BARRAGE else BossState.PREPARE_SWEEP
+                    stateTimer = 0.60f
                 }
             }
-            else -> {
-                when (attackCounter % 4) {
-                    0 -> {
-                        state = BossState.LEAP_PREPARE
-                        stateTimer = 0.54f
-                    }
-                    1 -> {
-                        state = BossState.PREPARE_SWEEP
-                        stateTimer = 0.52f
-                    }
-                    2 -> {
-                        state = BossState.PREPARE_BARRAGE
-                        stateTimer = 0.48f
-                    }
-                    else -> {
-                        state = BossState.PREPARE_SLAM
-                        stateTimer = 0.58f
-                    }
+        } else {
+            // Phase 2 (<=50% HP): faster windups + additional Leap Crush pattern & heavier combos
+            when (attackCounter % 5) {
+                0 -> {
+                    state = BossState.LEAP_PREPARE
+                    stateTimer = 0.52f
+                }
+                1 -> {
+                    state = BossState.PREPARE_SLAM
+                    stateTimer = 0.54f
+                }
+                2 -> {
+                    state = BossState.PREPARE_CEILING_FALL
+                    stateTimer = 0.48f
+                }
+                3 -> {
+                    state = BossState.PREPARE_SWEEP
+                    stateTimer = 0.48f
+                }
+                else -> {
+                    state = BossState.PREPARE_BARRAGE
+                    stateTimer = 0.46f
                 }
             }
         }
@@ -471,10 +580,31 @@ class BossGuardian(
 
     private fun enterRecovery(baseSec: Float) {
         state = BossState.RECOVERY
-        stateTimer = when (phase) {
-            1 -> baseSec
-            2 -> baseSec * 0.80f
-            else -> baseSec * 0.64f
+        stateTimer = if (phase >= 2) baseSec * 0.66f else baseSec
+    }
+
+    private fun spawnCeilingFall(playerX: Float) {
+        val count = if (phase >= 2) 5 else 3
+        val telegraph = if (phase >= 2) 0.54f else 0.72f
+        val baseOffsets = if (phase >= 2) {
+            listOf(-280f, -140f, 0f, 145f, 295f)
+        } else {
+            listOf(-180f, 0f, 185f)
+        }
+        for (i in 0 until count) {
+            val rx = (playerX + baseOffsets[i]).coerceIn(arenaMinX + 55f, arenaMaxX - 55f)
+            fallingRocks.add(
+                BossFallingRock(
+                    id = ++rockSeq,
+                    x = rx,
+                    startY = groundY - 460f - (i % 2) * 55f,
+                    groundY = groundY,
+                    telegraphDuration = telegraph + i * 0.12f,
+                    radius = if (i % 2 == 0) 28f else 24f,
+                    damage = if (phase >= 2) 24 else 18,
+                    isRooted = i % 2 == 1,
+                )
+            )
         }
     }
 
@@ -487,8 +617,8 @@ class BossGuardian(
                     id = ++spikeSeq,
                     x = sx,
                     groundY = groundY,
-                    telegraphDuration = 0.44f + i * 0.14f,
-                    damage = if (phase >= 3) 26 else 22,
+                    telegraphDuration = (if (phase >= 2) 0.36f else 0.46f) + i * 0.12f,
+                    damage = if (phase >= 2) 25 else 20,
                 )
             )
         }
@@ -604,14 +734,39 @@ class BossGuardian(
             state = BossState.DEAD
             deathFade = 1f
             spikes.clear()
-            shockwaves.add(BossShockwave(x, y - 80f, maxRadius = 380f, life = 0.95f, maxLife = 0.95f, isGold = true))
+            fallingRocks.clear()
+            spawnDissolveShards()
+            shockwaves.add(BossShockwave(x, y - 80f, maxRadius = 400f, life = 1.05f, maxLife = 1.05f, isGold = true))
             onEvent(BossEvent.Defeated)
-        } else if (phase == 1 && hpPct <= 0.66f && state != BossState.PHASE_TRANSITION) {
+        } else if (phase == 1 && hpPct <= PHASE_2_THRESHOLD && state != BossState.PHASE_TRANSITION) {
             triggerPhaseTransition(2, onEvent)
-        } else if (phase == 2 && hpPct <= 0.33f && state != BossState.PHASE_TRANSITION) {
-            triggerPhaseTransition(3, onEvent)
         }
         return true
+    }
+
+    private fun spawnDissolveShards() {
+        dissolveShards.clear()
+        val count = 36
+        for (i in 0 until count) {
+            val ang = (i / count.toFloat()) * 6.28318f + (i % 3) * 0.18f
+            val dist = 16f + (i % 5) * 18f
+            val speed = 65f + (i % 6) * 28f
+            dissolveShards.add(
+                BossDissolveShard(
+                    x = x + cos(ang) * dist,
+                    y = y - 105f + sin(ang) * dist * 1.1f,
+                    vx = cos(ang) * speed,
+                    vy = -90f - (i % 4) * 35f + sin(ang) * 40f,
+                    rotation = i * 0.5f,
+                    rotSpeed = (if (i % 2 == 0) 1f else -1f) * (2.5f + (i % 4) * 1.4f),
+                    size = 7f + (i % 5) * 3.5f,
+                    life = 1.4f + (i % 4) * 0.28f,
+                    maxLife = 2.24f,
+                    isCyanRune = i % 3 == 0,
+                    isStone = i % 3 == 1,
+                )
+            )
+        }
     }
 
     fun staggerFromParry(onEvent: (BossEvent) -> Unit) {
@@ -631,15 +786,16 @@ class BossGuardian(
         y = groundY
         vy = 0f
         vx = 0f
-        shockwaves.add(BossShockwave(x, groundY - 88f, maxRadius = 360f, life = 0.85f, maxLife = 0.85f, isGold = true))
+        shockwaves.add(BossShockwave(x, groundY - 88f, maxRadius = 380f, life = 0.90f, maxLife = 0.90f, isGold = true))
         onEvent(BossEvent.PhaseChanged(targetPhase))
     }
 
     companion object {
         const val BOSS_ID = "boss_rootbound_guardian"
         const val MAX_HP = 480
-        const val WIDTH = 104f
-        const val HEIGHT = 178f
+        const val PHASE_2_THRESHOLD = 0.50f
+        const val WIDTH = 112f
+        const val HEIGHT = 186f
         const val STAGGER_MAX = 100f
     }
 }

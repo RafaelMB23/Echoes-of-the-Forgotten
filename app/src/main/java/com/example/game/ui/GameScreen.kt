@@ -234,6 +234,15 @@ fun GameScreen(
                 )
 
                 translate(left = -camLeft, top = -camTop) {
+                    // Bespoke moonlit circular ruined arena backdrop for The Rootbound Guardian
+                    BossRenderer.drawRootboundArenaBackdrop(
+                        scope = this,
+                        time = simulation.worldTime,
+                        phase2 = simulation.boss.phase >= 2,
+                        camLeft = camLeft,
+                        camRight = camRight,
+                    )
+
                     WorldRenderer.drawWorld(
                         scope = this,
                         world = simulation.world,
@@ -271,44 +280,14 @@ fun GameScreen(
                         }
                     }
 
-                    // Render spectral boss arena seal when fighting The Rootbound Guardian
+                    // Render spectral boss arena seals closing BOTH exits when fighting The Rootbound Guardian
                     if (simulation.boss.isEncounterActive) {
-                        val pulse = 0.72f + 0.28f * kotlin.math.sin(simulation.worldTime * 6f)
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, EmberGold.copy(alpha = 0.45f * pulse), EchoCyan.copy(alpha = 0.75f * pulse), Color.Transparent),
-                                startX = 3812f,
-                                endX = 3884f,
-                            ),
-                            topLeft = Offset(3812f, 180f),
-                            size = Size(72f, 475f),
-                        )
-                        drawLine(
-                            color = EchoCyan.copy(alpha = 0.9f * pulse),
-                            start = Offset(3868f, 190f),
-                            end = Offset(3868f, 655f),
-                            strokeWidth = 3.5f,
-                        )
+                        BossRenderer.drawArenaSeal(this, x = 3868f, time = simulation.worldTime, activeCombat = true)
                     }
 
                     // Render east lock barrier until The Rootbound Guardian is defeated
-                    if (!simulation.boss.isDefeated && camRight >= 4880f && camLeft <= 5000f) {
-                        val pulse = 0.7f + 0.3f * kotlin.math.sin(simulation.worldTime * 3.8f)
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, EmberGold.copy(alpha = 0.25f * pulse), Color(0xFF4A3526).copy(alpha = 0.85f), Color.Transparent),
-                                startX = 4908f,
-                                endX = 4968f,
-                            ),
-                            topLeft = Offset(4908f, 160f),
-                            size = Size(60f, 495f),
-                        )
-                        drawLine(
-                            color = EmberGold.copy(alpha = 0.78f * pulse),
-                            start = Offset(4926f, 180f),
-                            end = Offset(4926f, 655f),
-                            strokeWidth = 3.2f,
-                        )
+                    if (!simulation.boss.isDefeated && camRight >= 4860f && camLeft <= 5020f) {
+                        BossRenderer.drawArenaSeal(this, x = 4926f, time = simulation.worldTime, activeCombat = simulation.boss.isEncounterActive)
                     }
 
                     // Render The Rootbound Guardian Boss

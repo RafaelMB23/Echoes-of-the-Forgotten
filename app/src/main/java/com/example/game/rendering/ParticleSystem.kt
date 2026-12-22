@@ -206,6 +206,31 @@ class ParticleSystem(
         }
     }
 
+    fun emitRootboundHitBurst(x: Float, y: Float, heavy: Boolean) {
+        val count = if (heavy) 20 else 12
+        repeat(count) { i ->
+            val angle = rng.nextFloat() * 6.283f
+            val speed = (if (heavy) 115f else 75f) + rng.nextFloat() * (if (heavy) 175f else 110f)
+            val kind = when (i % 3) {
+                0 -> ParticleKind.ECHO_WISP
+                1 -> ParticleKind.DUST
+                else -> ParticleKind.EMBER
+            }
+            effects.add(
+                Particle(
+                    kind = kind,
+                    x = x + (rng.nextFloat() - 0.5f) * 32f,
+                    y = y + (rng.nextFloat() - 0.5f) * 44f,
+                    vx = cos(angle) * speed,
+                    vy = sin(angle) * speed - 35f,
+                    life = 0.34f + rng.nextFloat() * 0.28f,
+                    maxLife = 0.62f,
+                    size = (if (heavy) 4.2f else 2.8f) + rng.nextFloat() * 2.2f,
+                )
+            )
+        }
+    }
+
     fun emitParryBurst(x: Float, y: Float) {
         effects.add(
             Particle(

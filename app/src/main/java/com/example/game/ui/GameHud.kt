@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -889,14 +890,53 @@ fun GameHud(
             }
         }
 
-        // Dramatic Boss Health Bar (anchored cleanly near top-center below safe area)
+        // Short cinematic boss introduction banner on arena entry (clear of portrait & touch buttons)
+        AnimatedVisibility(
+            visible = hud.bossIntroActive && hud.activeBossId != BellkeeperBoss.BOSS_ID,
+            enter = fadeIn(tween(380)),
+            exit = fadeOut(tween(520)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 82.dp)
+                .testTag("boss_intro_banner"),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, Color(0xD8060C16), Color(0xD8060C16), Color.Transparent),
+                        )
+                    )
+                    .padding(horizontal = 36.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = strings.zoneBossSanctum,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.6.sp, fontSize = 9.5.sp),
+                    color = EchoCyan,
+                )
+                Text(
+                    text = strings.bossGuardianName,
+                    style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 3.2.sp, fontSize = 18.sp),
+                    color = ParchmentGold,
+                )
+                RunicDivider(
+                    color = BronzeBorderBright,
+                    centerColor = EchoCyan,
+                    modifier = Modifier.width(220.dp),
+                )
+            }
+        }
+
+        // Reference-matched Ornate Boss Health Bar anchored cleanly at bottom-center (between joystick & buttons)
         AnimatedVisibility(
             visible = hud.bossEncounterActive,
             enter = fadeIn(tween(450)),
             exit = fadeOut(tween(600)),
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 34.dp)
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp)
                 .testTag("boss_health_bar"),
         ) {
             val hpFrac = (hud.bossHp.toFloat() / hud.bossMaxHp.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -905,32 +945,36 @@ fun GameHud(
             val bossNameText = if (isBellkeeper) strings.bossBellkeeperName else strings.bossGuardianName
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = bossNameText,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            letterSpacing = 2.6.sp,
-                            fontSize = 13.sp,
+                            letterSpacing = 1.9.sp,
+                            fontSize = 12.5.sp,
                         ),
                         color = when {
                             isBellkeeper && hud.bossPhase >= 2 -> CrimsonVital
                             isBellkeeper -> silverViolet
-                            hud.bossPhase >= 3 -> CrimsonVital
-                            else -> EmberGold
+                            hud.bossPhase >= 2 -> EmberGold
+                            else -> ParchmentGold
                         },
+                        maxLines = 1,
                     )
-                    Text(
-                        text = "${strings.bossPhasePrefix} ${GameStrings.roman(hud.bossPhase)}",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp, fontSize = 10.sp),
-                        color = if (hud.bossStaggered) EchoCyan else MoonIvory.copy(alpha = 0.85f),
-                    )
+                    if (hud.bossPhase >= 2 || hud.bossStaggered) {
+                        Text(
+                            text = if (hud.bossStaggered) "✦" else "${strings.bossPhasePrefix} ${GameStrings.roman(hud.bossPhase)}",
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp, fontSize = 9.sp),
+                            color = EchoCyan,
+                            maxLines = 1,
+                        )
+                    }
                 }
-                // Ornate gothic Boss Health Bar with spear/diamond finials & diamond phase dividers
+                // Elongated antique-bronze pointed frame with red-crimson flame fill & cyan rune filigree
                 val frameColor = if (isBellkeeper) silverViolet else BronzeBorderBright
                 val fillColors = if (isBellkeeper) {
                     if (hud.bossPhase >= 2) {
@@ -939,42 +983,57 @@ fun GameHud(
                         listOf(Color(0xFF28204A), Color(0xFF7B6DA8), silverViolet)
                     }
                 } else {
-                    when (hud.bossPhase) {
-                        3 -> listOf(Color(0xFF6B0F1D), CrimsonVital, EmberGold)
-                        2 -> listOf(CrimsonDark, Color(0xFFD97C3A), EmberGold)
-                        else -> listOf(Color(0xFF1A4A3E), Color(0xFF3E9C81), EchoCyan)
+                    if (hud.bossPhase >= 2) {
+                        listOf(Color(0xFF6B0F18), FlameCrimson, FlameOrange, EmberGold)
+                    } else {
+                        listOf(Color(0xFF5A0D14), FlameCrimson, Color(0xFFD63B28))
                     }
                 }
                 Canvas(
                     modifier = Modifier
-                        .width(340.dp)
-                        .height(21.dp),
+                        .widthIn(min = 210.dp, max = 336.dp)
+                        .fillMaxWidth(0.40f)
+                        .height(26.dp),
                 ) {
                     val w = size.width
                     val h = size.height
-                    val midY = h * 0.5f
-                    val inset = 10.dp.toPx()
-                    val topY = 2.dp.toPx()
-                    val botY = h - 2.dp.toPx()
+                    val barMidY = 11.dp.toPx()
+                    val inset = 13.dp.toPx()
+                    val topY = 3.5.dp.toPx()
+                    val botY = 18.5.dp.toPx()
+
+                    // Subtle cyan rune filigree under left, right, and center of the gilded bar
+                    val filigreeColor = if (hud.bossPhase >= 2) Color(0xFF42F2FF) else EchoCyan
+                    for (fx in listOf(w * 0.22f, w * 0.78f)) {
+                        drawLine(
+                            color = filigreeColor.copy(alpha = 0.72f),
+                            start = Offset(fx - 18.dp.toPx(), botY + 2.dp.toPx()),
+                            end = Offset(fx + 18.dp.toPx(), botY + 2.dp.toPx()),
+                            strokeWidth = 1.1.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        drawDiamondGem(Offset(fx, botY + 2.dp.toPx()), radius = 2.4.dp.toPx(), color = filigreeColor)
+                    }
 
                     val barPath = Path().apply {
                         moveTo(inset, topY)
                         lineTo(w - inset, topY)
-                        lineTo(w - 1.dp.toPx(), midY)
+                        lineTo(w - 1.dp.toPx(), barMidY)
                         lineTo(w - inset, botY)
                         lineTo(inset, botY)
-                        lineTo(1.dp.toPx(), midY)
+                        lineTo(1.dp.toPx(), barMidY)
                         close()
                     }
+                    // Outer dark shadow halo
                     drawPath(
                         barPath,
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xF5080D16), Color(0xF515121B), Color(0xF505080E)),
+                            colors = listOf(Color(0xF8070B12), Color(0xF8151218), Color(0xF804060B)),
                         ),
                     )
 
-                    val fillLeft = inset + 1.5.dp.toPx()
-                    val fillRightMax = w - inset - 1.5.dp.toPx()
+                    val fillLeft = inset + 2.dp.toPx()
+                    val fillRightMax = w - inset - 2.dp.toPx()
                     val fillW = (fillRightMax - fillLeft) * hpFrac
                     if (fillW > 1.5.dp.toPx()) {
                         val fPath = Path().apply {
@@ -992,73 +1051,79 @@ fun GameHud(
                                 endX = fillLeft + fillW,
                             ),
                         )
+                        // Specular top bevel sheen
                         drawLine(
-                            color = Color.White.copy(alpha = 0.40f),
+                            color = Color.White.copy(alpha = 0.42f),
                             start = Offset(fillLeft + 2.dp.toPx(), topY + 3.2.dp.toPx()),
                             end = Offset(fillLeft + fillW - 2.dp.toPx(), topY + 3.2.dp.toPx()),
                             strokeWidth = 1.2.dp.toPx(),
                         )
                     }
 
-                    drawPath(barPath, color = frameColor, style = Stroke(width = 1.6.dp.toPx()))
+                    // Double antique-bronze gilded bevel
+                    drawPath(barPath, color = BronzeBorder.copy(alpha = 0.9f), style = Stroke(width = 3.0.dp.toPx()))
+                    drawPath(barPath, color = frameColor, style = Stroke(width = 1.4.dp.toPx()))
 
-                    val notches = if (isBellkeeper) listOf(0.50f) else listOf(0.33f, 0.66f)
-                    for (nf in notches) {
-                        val nx = fillLeft + (fillRightMax - fillLeft) * nf
-                        drawLine(
-                            color = AbyssBlack.copy(alpha = 0.85f),
-                            start = Offset(nx, topY + 1.dp.toPx()),
-                            end = Offset(nx, botY - 1.dp.toPx()),
-                            strokeWidth = 1.8.dp.toPx(),
-                        )
-                        drawDiamondGem(Offset(nx, midY), radius = 3.2.dp.toPx(), color = frameColor)
-                    }
+                    // Phase 2 threshold notch at 50% HP (matching 2-phase Rootbound Guardian & Bellkeeper)
+                    val notchX = fillLeft + (fillRightMax - fillLeft) * 0.50f
+                    drawLine(
+                        color = AbyssBlack.copy(alpha = 0.85f),
+                        start = Offset(notchX, topY + 1.dp.toPx()),
+                        end = Offset(notchX, botY - 1.dp.toPx()),
+                        strokeWidth = 1.6.dp.toPx(),
+                    )
+                    // Central bottom gothic diamond finial with cyan core
+                    drawDiamondGem(Offset(w * 0.5f, botY + 2.2.dp.toPx()), radius = 4.2.dp.toPx(), color = frameColor)
+                    drawDiamondGem(Offset(w * 0.5f, botY + 2.2.dp.toPx()), radius = 2.0.dp.toPx(), color = filigreeColor)
 
-                    for (fx in listOf(6.dp.toPx(), w - 6.dp.toPx())) {
-                        drawDiamondGem(Offset(fx, midY), radius = 3.4.dp.toPx(), color = frameColor)
+                    // Pointed end-cap cyan/gold diamond finials
+                    for (fx in listOf(7.dp.toPx(), w - 7.dp.toPx())) {
+                        drawDiamondGem(Offset(fx, barMidY), radius = 3.4.dp.toPx(), color = frameColor)
+                        drawDiamondGem(Offset(fx, barMidY), radius = 1.6.dp.toPx(), color = filigreeColor)
                     }
                 }
+                // Compact stagger bar tucked directly underneath the bottom boss bar
                 Canvas(
                     modifier = Modifier
-                        .width(220.dp)
-                        .height(7.dp),
+                        .width(160.dp)
+                        .height(5.dp),
                 ) {
                     val w = size.width
                     val h = size.height
                     val midY = h * 0.5f
                     val stFrac = if (hud.bossStaggered) 1f else hud.bossStagger.coerceIn(0f, 1f)
-                    val tip = 4.dp.toPx()
+                    val tip = 3.dp.toPx()
                     val stPath = Path().apply {
-                        moveTo(tip, 0.8.dp.toPx())
-                        lineTo(w - tip, 0.8.dp.toPx())
+                        moveTo(tip, 0.5.dp.toPx())
+                        lineTo(w - tip, 0.5.dp.toPx())
                         lineTo(w, midY)
-                        lineTo(w - tip, h - 0.8.dp.toPx())
-                        lineTo(tip, h - 0.8.dp.toPx())
+                        lineTo(w - tip, h - 0.5.dp.toPx())
+                        lineTo(tip, h - 0.5.dp.toPx())
                         lineTo(0f, midY)
                         close()
                     }
-                    drawPath(stPath, color = AbyssBlack.copy(alpha = 0.82f))
+                    drawPath(stPath, color = AbyssBlack.copy(alpha = 0.80f))
                     val fw = (w - tip * 2.2f) * stFrac
                     if (fw > 1.dp.toPx()) {
                         drawRect(
-                            color = if (hud.bossStaggered) EchoCyan else frameColor.copy(alpha = 0.9f),
-                            topLeft = Offset(tip * 1.1f, 1.5.dp.toPx()),
-                            size = Size(fw, h - 3.dp.toPx()),
+                            color = if (hud.bossStaggered) EchoCyan else frameColor.copy(alpha = 0.88f),
+                            topLeft = Offset(tip * 1.1f, 1.dp.toPx()),
+                            size = Size(fw, h - 2.dp.toPx()),
                         )
                     }
-                    drawPath(stPath, color = BronzeBorderBright.copy(alpha = 0.7f), style = Stroke(width = 0.9.dp.toPx()))
+                    drawPath(stPath, color = BronzeBorderBright.copy(alpha = 0.65f), style = Stroke(width = 0.8.dp.toPx()))
                 }
             }
         }
 
-        // Toast Notification (Shrine linked / Memory Fragment lore line)
+        // Toast Notification (lifted cleanly above bottom boss health bar during encounters)
         AnimatedVisibility(
             visible = hud.toastMessageKey != null,
             enter = fadeIn(tween(300)),
             exit = fadeOut(tween(500)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 26.dp),
+                .padding(bottom = if (hud.bossEncounterActive) 76.dp else 26.dp),
         ) {
             val messageText = when (hud.toastMessageKey) {
                 ToastMessage.CHECKPOINT_SAVED -> strings.toastCheckpoint
