@@ -102,7 +102,7 @@ fun rememberGameSpriteAtlas(): GameSpriteAtlas {
     val bossF1Slam = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f1_slam)
     val bossF2Charge = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f2_charge)
     val bossF2Sweep = ImageBitmap.imageResource(R.drawable.spr_boss_guardian_f2_sweep)
-    val bossRootboundRef = bossIdle
+    val bossRootboundRef = ImageBitmap.imageResource(R.drawable.spr_boss_rootbound_ref)
 
     val flame = ImageBitmap.imageResource(R.drawable.spr_vfx_soul_flame)
     val slash = ImageBitmap.imageResource(R.drawable.spr_vfx_cyan_slash)
