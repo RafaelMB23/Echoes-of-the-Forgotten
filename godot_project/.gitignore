@@ -1,0 +1,6 @@
+# Assets binarios sao restaurados de assets_b64/ via tools/decode_assets.py
+assets/**/*.png
+assets/**/*.jpg
+assets/**/*.wav
+.godot/
+*.import
