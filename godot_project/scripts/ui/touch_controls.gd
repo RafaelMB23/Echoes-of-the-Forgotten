@@ -1,6 +1,9 @@
 class_name TouchControls
 extends CanvasLayer
-## Analogico virtual + botoes de acao multitouch (estilo referencia).
+## Analogico virtual + botoes circulares com os icones recortados do
+## painel de referencias do Rafael (moldura dourada, icone azul),
+## nas posicoes do painel de gameplay: habilidade/atacar/esquivar
+## embaixo a direita, pular acima, pausa no topo direito.
 
 signal pause_pressed
 
@@ -12,21 +15,18 @@ var _joy_center: Vector2 = Vector2(150, 560)
 
 func _ready() -> void:
 	layer = 10
-	_joy_base = _circle(Color(0.05, 0.1, 0.22, 0.55), UiTheme.GOLD, 150.0)
-	_joy_base.position = _joy_center - Vector2(75, 75)
+	# Analogico cinza translucido, como na foto.
+	_joy_base = _circle(Color(0.45, 0.48, 0.55, 0.20), Color(0.8, 0.82, 0.88, 0.28), 124.0)
+	_joy_base.position = _joy_center - Vector2(62, 62)
 	add_child(_joy_base)
-	_joy_knob = _circle(Color(0.35, 0.85, 1.0, 0.65), UiTheme.CYAN, 64.0)
-	_joy_knob.position = _joy_center - Vector2(32, 32)
+	_joy_knob = _circle(Color(0.55, 0.57, 0.62, 0.45), Color(0.85, 0.87, 0.92, 0.4), 56.0)
+	_joy_knob.position = _joy_center - Vector2(28, 28)
 	add_child(_joy_knob)
-	_add_action_button("⚔", Vector2(1128, 520), 92.0, func() -> void: if player != null: player.press_attack())
-	_add_action_button("⬆", Vector2(1018, 596), 82.0, func() -> void: if player != null: player.press_jump())
-	_add_action_button("»", Vector2(1172, 404), 76.0, func() -> void: if player != null: player.press_dash())
-	_add_action_button("✦", Vector2(1046, 452), 72.0, func() -> void: if player != null: player.press_ability())
-	var pause_button: Button = UiTheme.make_button("❚❚", 24)
-	pause_button.custom_minimum_size = Vector2(64, 56)
-	pause_button.position = Vector2(1192, 18)
-	pause_button.pressed.connect(func() -> void: pause_pressed.emit())
-	add_child(pause_button)
+	_add_icon_button("icon_habilidade", Vector2(952, 548), 96.0, func() -> void: if player != null: player.press_ability())
+	_add_icon_button("icon_atacar", Vector2(1072, 548), 104.0, func() -> void: if player != null: player.press_attack())
+	_add_icon_button("icon_esquivar", Vector2(1196, 566), 76.0, func() -> void: if player != null: player.press_dash())
+	_add_icon_button("icon_pular", Vector2(1168, 436), 88.0, func() -> void: if player != null: player.press_jump())
+	_add_icon_button("icon_pausa", Vector2(1196, 20), 64.0, func() -> void: pause_pressed.emit())
 
 func _circle(bg: Color, border_color: Color, diameter: float) -> Panel:
 	var panel := Panel.new()
@@ -40,17 +40,22 @@ func _circle(bg: Color, border_color: Color, diameter: float) -> Panel:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return panel
 
-func _add_action_button(text: String, pos: Vector2, diameter: float, action: Callable) -> void:
-	var button: Button = UiTheme.make_button(text, 34)
+func _add_icon_button(icon_name: String, pos: Vector2, diameter: float, action: Callable) -> void:
+	var button := TextureButton.new()
+	var tex: Texture2D = load("res://assets/ui/icons/" + icon_name + ".png")
+	button.texture_normal = tex
+	button.texture_pressed = tex
+	button.texture_hover = tex
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	button.custom_minimum_size = Vector2(diameter, diameter)
 	button.size = Vector2(diameter, diameter)
 	button.position = pos
-	for style_name: String in ["normal", "hover", "pressed"]:
-		var style: StyleBoxFlat = button.get_theme_stylebox(style_name).duplicate() as StyleBoxFlat
-		style.set_corner_radius_all(int(diameter / 2.0))
-		style.bg_color.a = 0.72
-		button.add_theme_stylebox_override(style_name, style)
-	button.button_down.connect(action)
+	button.modulate = Color(1, 1, 1, 0.92)
+	button.button_down.connect(func() -> void:
+		button.modulate = Color(1.25, 1.25, 1.35, 1.0)
+		action.call())
+	button.button_up.connect(func() -> void: button.modulate = Color(1, 1, 1, 0.92))
 	add_child(button)
 
 func _input(event: InputEvent) -> void:
@@ -71,6 +76,6 @@ func _update_joy(pos: Vector2) -> void:
 	var offset: Vector2 = pos - _joy_center
 	if offset.length() > 58.0:
 		offset = offset.normalized() * 58.0
-	_joy_knob.position = _joy_center + offset - Vector2(32, 32)
+	_joy_knob.position = _joy_center + offset - Vector2(28, 28)
 	if player != null:
 		player.touch_axis = clampf(offset.x / 58.0, -1.0, 1.0) if absf(offset.x) > 10.0 else 0.0

@@ -79,10 +79,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---------- Construcao do cenario ----------
 
-func _parallax_layer(path: String, motion: Vector2, offset_y: float, tint: Color) -> void:
+func _parallax_layer(path: String, motion: Vector2, offset_y: float, tint: Color, mirror_x: float = 1600.0) -> void:
 	var layer := ParallaxLayer.new()
 	layer.motion_scale = motion
-	layer.motion_mirroring = Vector2(1600, 0)
+	layer.motion_mirroring = Vector2(mirror_x, 0)
 	var sprite := Sprite2D.new()
 	sprite.texture = load(path)
 	sprite.centered = false
@@ -95,8 +95,9 @@ func _build_parallax() -> void:
 	var parallax := ParallaxBackground.new()
 	parallax.name = "Parallax"
 	add_child(parallax)
-	_parallax_layer("res://assets/environments/forest_far.jpg", Vector2(0.15, 0.05), -190.0, Color(0.75, 0.82, 1.0))
-	_parallax_layer("res://assets/environments/forest_mid.jpg", Vector2(0.45, 0.18), -150.0, Color(0.92, 0.95, 1.0, 0.96))
+	# Fundo igual ao painel de gameplay da referencia (lua, ponte, ruinas,
+	# lanterna), recriado em alta resolucao a partir do recorte da foto.
+	_parallax_layer("res://assets/environments/forest_ref.jpg", Vector2(0.18, 0.06), -70.0, Color(0.88, 0.92, 1.0), 1920.0)
 	# Plano proximo: silhuetas de galhos/raizes desenhadas
 	var near := ParallaxLayer.new()
 	near.motion_scale = Vector2(1.25, 0.4)
@@ -117,15 +118,16 @@ func _platform(rect: Rect2, moss: bool = true) -> StaticBody2D:
 	var stone := Polygon2D.new()
 	stone.polygon = PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
 		rect.position + rect.size, rect.position + Vector2(0, rect.size.y)])
-	stone.texture = load("res://assets/environments/forest_mid.jpg")
-	stone.uv = PackedVector2Array([Vector2(80, 640), Vector2(80 + rect.size.x, 640),
-		Vector2(80 + rect.size.x, 640 + rect.size.y), Vector2(80, 640 + rect.size.y)])
-	stone.color = Color(0.55, 0.62, 0.85)
+	stone.texture = load("res://assets/environments/forest_ref.jpg")
+	stone.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	stone.uv = PackedVector2Array([Vector2(rect.position.x * 0.5, 505), Vector2((rect.position.x + rect.size.x) * 0.5, 470),
+		Vector2((rect.position.x + rect.size.x) * 0.5, 505 + rect.size.y * 0.5), Vector2(rect.position.x * 0.5, 505 + rect.size.y * 0.5)])
+	stone.color = Color(0.95, 1.0, 1.05)
 	body.add_child(stone)
 	var edge := Polygon2D.new()
 	edge.polygon = PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0),
-		rect.position + Vector2(rect.size.x, 10), rect.position + Vector2(0, 10)])
-	edge.color = Color(0.16, 0.42, 0.30) if moss else Color(0.45, 0.36, 0.20)
+		rect.position + Vector2(rect.size.x, 7), rect.position + Vector2(0, 7)])
+	edge.color = Color(0.16, 0.40, 0.26, 0.55) if moss else Color(0.42, 0.34, 0.20, 0.55)
 	body.add_child(edge)
 	add_child(body)
 	return body
@@ -325,7 +327,7 @@ func _build_pause() -> void:
 	box.add_child(menu_button)
 	_options = OptionsPanel.new()
 	_options.set_anchors_preset(Control.PRESET_CENTER)
-	_options.position = Vector2(-440, -280)
+	_options.position = Vector2(-470, -348)
 	_options.visible = false
 	_options.closed.connect(func() -> void: _options.visible = false)
 	_pause_layer.add_child(_options)

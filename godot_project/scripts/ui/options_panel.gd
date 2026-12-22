@@ -1,101 +1,128 @@
 class_name OptionsPanel
-extends PanelContainer
-## Tela de Opcoes no layout da referencia do Rafael.
+extends Control
+## Tela de Opcoes igual a foto do Rafael: a propria imagem dele e o
+## fundo/moldura (moldura dourada, titulo OPCOES, categorias, rotulos)
+## e os controles funcionais ficam por cima, alinhados aos da foto.
 
 signal closed
 
+const PANEL_SIZE: Vector2 = Vector2(940, 695)
+const S: float = 940.0 / 711.0 ## escala foto -> painel
+
 var _sliders: Dictionary = {}
+var _note: Label
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", UiTheme.panel_style())
-	custom_minimum_size = Vector2(880, 560)
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 14)
-	add_child(root)
-	var title: Label = UiTheme.make_label("⚙  OPÇÕES", 34, UiTheme.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(title)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 22)
-	root.add_child(body)
-	# Coluna de categorias
-	var cats := VBoxContainer.new()
-	cats.add_theme_constant_override("separation", 8)
-	body.add_child(cats)
-	for cat: String in ["🔊 Áudio", "🖥 Vídeo", "🎮 Controles", "🌐 Idioma", "★ Jogo", "ⓘ Sobre"]:
-		var b: Button = UiTheme.make_button(cat, 21)
-		b.custom_minimum_size = Vector2(210, 48)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		cats.add_child(b)
-	# Coluna de ajustes
-	var opts := VBoxContainer.new()
-	opts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opts.add_theme_constant_override("separation", 16)
-	body.add_child(opts)
-	_add_slider(opts, "music", "♪  Música")
-	_add_slider(opts, "sfx", "🔊  Efeitos Sonoros")
-	_add_slider(opts, "voices", "🎙  Vozes")
-	_add_slider(opts, "ambient", "🌲  Ambiente")
-	_add_toggle(opts, "night_mode", "☾  Modo Noturno")
-	_add_toggle(opts, "vibration", "📳  Vibração")
-	var note: Label = UiTheme.make_label("Vídeo/Controles/Idioma: ajustes completos nas próximas etapas. Áudio e toggles já funcionam e salvam.", 15, Color(0.7, 0.78, 0.92))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	opts.add_child(note)
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	footer.add_theme_constant_override("separation", 18)
-	root.add_child(footer)
-	var reset: Button = UiTheme.make_button("↻  Restaurar Padrões", 20)
-	reset.pressed.connect(_on_reset)
-	footer.add_child(reset)
-	var apply: Button = UiTheme.make_button("✔  Aplicar", 20)
-	apply.pressed.connect(_on_apply)
-	footer.add_child(apply)
-	var close_button: Button = UiTheme.make_button("✕", 20)
-	close_button.custom_minimum_size = Vector2(64, 54)
-	close_button.pressed.connect(func() -> void: closed.emit())
-	footer.add_child(close_button)
+	custom_minimum_size = PANEL_SIZE
+	size = PANEL_SIZE
+	var frame := TextureRect.new()
+	frame.texture = load("res://assets/ui/options_frame.jpg")
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.size = PANEL_SIZE
+	add_child(frame)
+	# Sliders sobre os da foto (Musica/Efeitos/Vozes/Ambiente)
+	_add_slider("music", 135.0)
+	_add_slider("sfx", 185.0)
+	_add_slider("voices", 235.0)
+	_add_slider("ambient", 285.0)
+	# Toggles Modo Noturno / Vibracao
+	_add_toggle("night_mode", 347.0)
+	_add_toggle("vibration", 397.0)
+	# Botoes transparentes sobre Restaurar Padroes / Aplicar / X
+	_add_hotspot(Rect2(168, 442, 200, 50), _on_reset)
+	_add_hotspot(Rect2(392, 442, 156, 50), _on_apply)
+	_add_hotspot(Rect2(642, 52, 48, 48), func() -> void: closed.emit())
+	# Categorias: Audio ja vem destacado na foto; as demais avisam.
+	var cats: Array[String] = ["Vídeo", "Controles", "Idioma", "Jogo", "Sobre"]
+	for i: int in cats.size():
+		var cat: String = cats[i]
+		_add_hotspot(Rect2(32, 168 + i * 56, 150, 50), func() -> void:
+			_note.text = cat + ": ajustes completos nas próximas etapas. Áudio e toggles já funcionam e salvam.")
+	_note = UiTheme.make_label("", 16, Color(0.75, 0.85, 1.0))
+	_note.position = Vector2(250 * S, 505 * S)
+	_note.size = Vector2(430 * S, 24)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_note)
 
-func _add_slider(parent: VBoxContainer, key: String, label_text: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var label: Label = UiTheme.make_label(label_text, 21)
-	label.custom_minimum_size = Vector2(240, 0)
-	row.add_child(label)
+func _cover(rect: Rect2) -> void:
+	## Retangulo escuro para cobrir o controle desenhado na foto.
+	var cover := ColorRect.new()
+	cover.color = Color(0.016, 0.043, 0.075, 1.0)
+	cover.position = rect.position * S
+	cover.size = rect.size * S
+	add_child(cover)
+
+func _add_slider(key: String, center_y: float) -> void:
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.01
 	slider.value = float(SaveManager.settings.get(key, 0.8))
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.custom_minimum_size = Vector2(280, 36)
-	row.add_child(slider)
-	var value_label: Label = UiTheme.make_label(str(int(slider.value * 100.0)) + "%", 20, UiTheme.CYAN)
-	value_label.custom_minimum_size = Vector2(64, 0)
-	row.add_child(value_label)
+	slider.position = Vector2(400 * S, (center_y - 14) * S)
+	slider.size = Vector2(178 * S, 28 * S)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.02, 0.05, 0.12, 1.0)
+	track.border_color = Color(0.1, 0.35, 0.6, 0.9)
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(5)
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.15, 0.75, 1.0, 1.0)
+	fill.set_corner_radius_all(5)
+	fill.content_margin_top = 5
+	fill.content_margin_bottom = 5
+	fill.shadow_color = Color(0.2, 0.8, 1.0, 0.9)
+	fill.shadow_size = 8
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	add_child(slider)
+	var value_label: Label = UiTheme.make_label(str(int(slider.value * 100.0)) + "%", 24, Color(0.92, 0.95, 1.0))
+	value_label.position = Vector2(588 * S, (center_y - 15) * S)
+	value_label.size = Vector2(58 * S, 30 * S)
+	add_child(value_label)
 	slider.value_changed.connect(func(v: float) -> void:
 		value_label.text = str(int(v * 100.0)) + "%"
 		SaveManager.settings[key] = v
 		AudioManager.apply_settings())
 	_sliders[key] = slider
-	parent.add_child(row)
 
-func _add_toggle(parent: VBoxContainer, key: String, label_text: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var label: Label = UiTheme.make_label(label_text, 21)
-	label.custom_minimum_size = Vector2(240, 0)
-	row.add_child(label)
-	var toggle := CheckButton.new()
+func _add_toggle(key: String, center_y: float) -> void:
+	var toggle := Button.new()
+	toggle.toggle_mode = true
 	toggle.button_pressed = bool(SaveManager.settings.get(key, true))
-	toggle.text = "Ativado" if toggle.button_pressed else "Desativado"
-	toggle.add_theme_font_size_override("font_size", 19)
-	toggle.add_theme_color_override("font_color", UiTheme.CYAN)
+	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toggle.position = Vector2(522 * S, (center_y - 16) * S)
+	toggle.size = Vector2(126 * S, 32 * S)
+	toggle.add_theme_font_size_override("font_size", 21)
+	toggle.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	toggle.add_theme_color_override("font_hover_color", Color.WHITE)
+	toggle.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	toggle.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	toggle.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	toggle.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_refresh_toggle(toggle)
 	toggle.toggled.connect(func(on: bool) -> void:
-		toggle.text = "Ativado" if on else "Desativado"
-		SaveManager.settings[key] = on)
-	row.add_child(toggle)
-	parent.add_child(row)
+		SaveManager.settings[key] = on
+		_refresh_toggle(toggle))
+	add_child(toggle)
+
+func _refresh_toggle(toggle: Button) -> void:
+	toggle.text = "●  Ativado" if toggle.button_pressed else "○  Desativado"
+	toggle.add_theme_color_override("font_color", UiTheme.CYAN if toggle.button_pressed else Color(0.6, 0.65, 0.78))
+
+func _add_hotspot(rect: Rect2, action: Callable) -> void:
+	var button := Button.new()
+	button.position = rect.position * S
+	button.size = rect.size * S
+	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.pressed.connect(action)
+	add_child(button)
 
 func _on_reset() -> void:
 	SaveManager.settings = {"music": 0.8, "sfx": 0.8, "voices": 0.8, "ambient": 0.7, "night_mode": true, "vibration": true, "touch_opacity": 0.85}
