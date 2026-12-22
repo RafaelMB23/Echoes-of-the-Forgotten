@@ -1,0 +1,75 @@
+<resources>
+    <string name="app_name">Echoes of the Forgotten</string>
+    <string name="menu_subtitle">VERTICAL SLICE · COMPLETA</string>
+    <string name="menu_play">INICIAR JORNADA</string>
+    <string name="menu_continue">CONTINUAR</string>
+    <string name="menu_settings">CONFIGURAÇÕES</string>
+    <string name="menu_foundation">ESTRUTURA</string>
+    <string name="menu_tagline">Desperte nas ruínas. Ouça os ecos que a floresta esconde.</string>
+
+    <string name="pause_title">PAUSADO</string>
+    <string name="pause_resume">RETOMAR</string>
+    <string name="pause_inventory">GRIMÓRIO &amp; ITENS</string>
+    <string name="pause_respawn">VOLTAR AO ALTAR</string>
+    <string name="pause_settings">CONFIGURAÇÕES</string>
+    <string name="pause_new_game">NOVO JOGO</string>
+    <string name="pause_main_menu">MENU PRINCIPAL</string>
+
+    <string name="settings_title">CONFIGURAÇÕES</string>
+    <string name="settings_graphics_section">GRÁFICOS &amp; DESEMPENHO</string>
+    <string name="settings_quality_label">Qualidade Atmosférica</string>
+    <string name="settings_quality_low">Baixa</string>
+    <string name="settings_quality_medium">Média</string>
+    <string name="settings_quality_high">Alta</string>
+    <string name="settings_fps_label">Limite de FPS</string>
+    <string name="settings_fps_30">30 FPS</string>
+    <string name="settings_fps_60">60 FPS</string>
+    <string name="settings_controls_section">CONTROLES TOUCH</string>
+    <string name="settings_control_size">Tamanho dos Botões</string>
+    <string name="settings_control_opacity">Opacidade</string>
+    <string name="settings_control_offset">Altura Vertical</string>
+    <string name="settings_audio_section">ÁUDIO &amp; FEEDBACK</string>
+    <string name="settings_sfx_toggle">Efeitos Sonoros</string>
+    <string name="settings_haptics_toggle">Vibração Tátil</string>
+    <string name="settings_debug_section">DIAGNÓSTICO TÉCNICO</string>
+    <string name="settings_debug_hud">Exibir Hitboxes e Telemetria</string>
+    <string name="settings_reset_controls">Restaurar Padrões</string>
+    <string name="settings_close">FECHAR</string>
+
+    <string name="zone_crypt">CRIPTA DOS ESQUECIDOS</string>
+    <string name="zone_glade">CLAREIRA NEBULOSA</string>
+    <string name="zone_ruins">RUÍNAS ANCESTRAIS</string>
+    <string name="zone_undercrypt">GALERIA SUBTERRÂNEA</string>
+    <string name="zone_boss_sanctum">SANTUÁRIO DAS RAÍZES</string>
+    <string name="boss_name">O GUARDIÃO DAS RAÍZES</string>
+    <string name="boss_victory_eyebrow">SANTUÁRIO PURIFICADO</string>
+    <string name="boss_victory_title">GUARDIÃO DERROTADO</string>
+    <string name="boss_victory_reward">Relíquia obtida: Coroa das Raízes\n+40 Vida Máxima · −15% Dano · +30% Eco</string>
+    <string name="boss_victory_continue">CONTINUAR EXPLORANDO</string>
+
+    <string name="hud_hp">VIDA</string>
+    <string name="hud_echo">ECO</string>
+    <string name="hud_interact_shrine">Despertar Altar</string>
+    <string name="hud_interact_memory">Tocar Eco</string>
+    <string name="hud_interact_chest">Abrir Baú</string>
+    <string name="hud_checkpoint_saved">Santuário Vinculado</string>
+    <string name="hud_memory_echo">“O Guardião adormeceu entre as raízes quando a lua partiu...”</string>
+    <string name="hud_reality_shifted">A realidade oscila — pontes etéreas reveladas!</string>
+
+    <string name="control_jump">Pulo</string>
+    <string name="control_dash">Esquiva</string>
+    <string name="control_attack">Ataque</string>
+    <string name="control_skill">Eco</string>
+    <string name="control_parry">Defesa</string>
+    <string name="control_heal">Cura</string>
+    <string name="control_interact">Interagir</string>
+    <string name="control_inventory">Grimório</string>
+    <string name="control_pause">Pausar</string>
+    <string name="death_title">VOCÊ CAIU</string>
+    <string name="death_subtitle">Os ecos da floresta se silenciam… mas o altar ainda arde.</string>
+    <string name="death_respawn">DESPERTAR NO ALTAR</string>
+    <string name="cd_joystick">Direcional analógico virtual</string>
+    <string name="cd_menu_hero">Arte de fundo de Echoes of the Forgotten</string>
+    <string name="foundation_modal_title">ECHOES · VERTICAL SLICE</string>
+    <string name="foundation_modal_desc">Vertical slice completa em Android (Kotlin + Jetpack Compose Canvas) com física a 60 Hz, combate completo, 3 arquétipos de inimigos FSM, ambiente atmosférico 2.5D, inventário, relíquias, memórias que alteram a realidade, salvamento persistente e o chefe multifase O Guardião das Raízes.</string>
+</resources>
