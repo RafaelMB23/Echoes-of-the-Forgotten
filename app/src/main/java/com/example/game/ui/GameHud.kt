@@ -48,19 +48,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -75,16 +80,17 @@ import com.example.ui.theme.AbyssBlack
 import com.example.ui.theme.AshGrey
 import com.example.ui.theme.BronzeBorder
 import com.example.ui.theme.BronzeBorderBright
-import com.example.ui.theme.CrackedBone
 import com.example.ui.theme.CrimsonDark
 import com.example.ui.theme.CrimsonVital
 import com.example.ui.theme.EchoCyan
 import com.example.ui.theme.EchoCyanDeep
 import com.example.ui.theme.EmberGold
-import com.example.ui.theme.GlassBorder
-import com.example.ui.theme.GlassBorderMuted
+import com.example.ui.theme.FlameCrimson
+import com.example.ui.theme.FlameOrange
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.MoonIvory
+import com.example.ui.theme.ParchmentGold
+import com.example.ui.theme.SteelBevel
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -135,36 +141,108 @@ fun GameHud(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
-        // TOP-LEFT: Extracted Warden portrait medallion + gothic beveled HP bar, Echo bar & diamond runes
+        // TOP-LEFT: Warden portrait medallion matching reference spec (rune ring, horn crest, HP flame bar, STAMINA cyan bar, 3 socketed gems)
         Row(
             modifier = Modifier.align(Alignment.TopStart),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val hpFraction = (hud.hp.toFloat() / hud.maxHp.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+            val echoFraction = (hud.echoEnergy / hud.maxEcho.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val isLowHp = hpFraction <= 0.30f && hpFraction > 0f
+            val displayLevel = 1 + hud.memoriesFound + (if (hud.bossDefeated) 1 else 0) + (if (hud.bellkeeperDefeated) 1 else 0)
             val portraitRingColor = when {
                 isLowHp -> CrimsonVital.copy(alpha = 0.65f + 0.35f * hudPulse)
                 hud.memoryShiftRemaining > 0f -> EmberGold
                 else -> BronzeBorderBright
             }
 
-            // Extracted horned Warden mask portrait inside ONE crisp antique-bronze bezel
+            // Ornate circular rune medallion with extracted Warden portrait & 4 cardinal cyan diamond gems
             Box(
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(72.dp)
                     .semantics { contentDescription = codexStrings.tabEquipment },
                 contentAlignment = Alignment.Center,
             ) {
+                // Dark engraved bronze ring backing + horns/crest silhouette
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                    val outerR = size.minDimension * 0.44f
+                    val innerR = size.minDimension * 0.36f
+
+                    // Subtle atmospheric halo behind medallion
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                if (isLowHp) CrimsonVital.copy(alpha = 0.30f) else EchoCyan.copy(alpha = 0.16f),
+                                Color.Transparent,
+                            ),
+                            center = c,
+                            radius = size.minDimension * 0.56f,
+                        ),
+                        radius = size.minDimension * 0.56f,
+                        center = c,
+                    )
+
+                    // Stylized gothic horn crest top-left & bottom-left filigree
+                    val hornColor = Color(0xFF8C7352)
+                    val topHorn = Path().apply {
+                        moveTo(c.x - outerR * 0.78f, c.y - outerR * 0.36f)
+                        quadraticTo(c.x - outerR * 1.05f, c.y - outerR * 0.78f, c.x - outerR * 0.54f, c.y - outerR * 0.94f)
+                        quadraticTo(c.x - outerR * 0.72f, c.y - outerR * 0.62f, c.x - outerR * 0.56f, c.y - outerR * 0.44f)
+                        close()
+                    }
+                    val botHorn = Path().apply {
+                        moveTo(c.x - outerR * 0.76f, c.y + outerR * 0.34f)
+                        quadraticTo(c.x - outerR * 1.02f, c.y + outerR * 0.76f, c.x - outerR * 0.50f, c.y + outerR * 0.92f)
+                        quadraticTo(c.x - outerR * 0.68f, c.y + outerR * 0.60f, c.x - outerR * 0.54f, c.y + outerR * 0.42f)
+                        close()
+                    }
+                    drawPath(topHorn, color = hornColor.copy(alpha = 0.85f))
+                    drawPath(topHorn, color = BronzeBorderBright, style = Stroke(width = 0.9.dp.toPx()))
+                    drawPath(botHorn, color = hornColor.copy(alpha = 0.72f))
+                    drawPath(botHorn, color = BronzeBorderBright.copy(alpha = 0.85f), style = Stroke(width = 0.9.dp.toPx()))
+
+                    // Dark iron/obsidian bezel annulus
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF283444), Color(0xFF0C141F), AbyssBlack),
+                            center = c,
+                            radius = outerR,
+                        ),
+                        radius = outerR,
+                        center = c,
+                    )
+                    // Subtle engraved cyan rune ticks around annulus
+                    val tickR1 = innerR + 1.4.dp.toPx()
+                    val tickR2 = outerR - 1.6.dp.toPx()
+                    for (deg in 15 until 360 step 30) {
+                        val rad = Math.toRadians(deg.toDouble())
+                        val sx = c.x + (cos(rad) * tickR1).toFloat()
+                        val sy = c.y + (sin(rad) * tickR1).toFloat()
+                        val ex = c.x + (cos(rad) * tickR2).toFloat()
+                        val ey = c.y + (sin(rad) * tickR2).toFloat()
+                        drawLine(
+                            color = EchoCyan.copy(alpha = if (deg % 60 == 15) 0.65f else 0.35f),
+                            start = Offset(sx, sy),
+                            end = Offset(ex, ey),
+                            strokeWidth = 1.1.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
+
+                // Extracted horned Warden mask portrait
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
+                        .size(51.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(Color(0xFF17263A), Color(0xFF0A101B), AbyssBlack),
                             )
-                        ),
+                        )
+                        .border(1.2.dp, portraitRingColor.copy(alpha = 0.92f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -176,240 +254,312 @@ fun GameHud(
                             .clip(CircleShape),
                     )
                 }
+
+                // Outer antique-bronze rim + 4 cardinal luminous cyan diamond gems
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val c = Offset(size.width * 0.5f, size.height * 0.5f)
                     val r = size.minDimension * 0.44f
                     if (isLowHp || hud.memoryShiftRemaining > 0f) {
                         drawCircle(
-                            color = portraitRingColor.copy(alpha = 0.30f),
-                            radius = r + 3.2f,
+                            color = portraitRingColor.copy(alpha = 0.32f),
+                            radius = r + 2.5.dp.toPx(),
                             center = c,
-                            style = Stroke(width = 3.2f),
+                            style = Stroke(width = 2.4.dp.toPx()),
                         )
                     }
                     drawCircle(
                         color = portraitRingColor,
                         radius = r,
                         center = c,
-                        style = Stroke(width = 2.6f),
+                        style = Stroke(width = 1.7.dp.toPx()),
                     )
-                    val rivetR = 3.2f
+                    drawCircle(
+                        color = ParchmentGold.copy(alpha = 0.35f),
+                        radius = r - 1.4.dp.toPx(),
+                        center = c,
+                        style = Stroke(width = 0.7.dp.toPx()),
+                    )
                     for (i in 0..3) {
                         val rad = Math.toRadians(i * 90.0)
                         val rx = c.x + (cos(rad) * r).toFloat()
                         val ry = c.y + (sin(rad) * r).toFloat()
-                        val d = Path().apply {
-                            moveTo(rx, ry - rivetR)
-                            lineTo(rx + rivetR, ry)
-                            lineTo(rx, ry + rivetR)
-                            lineTo(rx - rivetR, ry)
-                            close()
-                        }
-                        drawPath(d, color = portraitRingColor)
+                        val gemR = if (i == 0) 4.4.dp.toPx() else 3.2.dp.toPx()
+                        drawDiamondGem(Offset(rx, ry), gemR, if (isLowHp) CrimsonVital else EchoCyan)
                     }
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Gothic beveled 5-segment ruby/crimson Health Bar with spear/diamond right finial
-                val segments = 5
-                val echoFraction = (hud.echoEnergy / hud.maxEcho.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                Canvas(
-                    modifier = Modifier
-                        .width(206.dp)
-                        .height(21.dp),
+            Column(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                // Header: THE WARDEN ❖ LV. X
+                Row(
+                    modifier = Modifier.padding(start = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val w = size.width
-                    val h = size.height
-                    val bodyRight = w - 12f
-                    val midY = h * 0.5f
-                    val topY = 2.5f
-                    val botY = h - 2.5f
-
-                    val framePath = Path().apply {
-                        moveTo(0f, topY)
-                        lineTo(bodyRight - 6f, topY)
-                        lineTo(bodyRight + 10f, midY)
-                        lineTo(bodyRight - 6f, botY)
-                        lineTo(0f, botY)
-                        close()
-                    }
-                    if (isLowHp) {
-                        drawPath(
-                            framePath,
-                            color = CrimsonVital.copy(alpha = 0.25f + 0.28f * hudPulse),
-                            style = Stroke(width = 5.5f),
+                    Text(
+                        text = "THE WARDEN",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.4.sp,
+                        ),
+                        color = ParchmentGold,
+                        maxLines = 1,
+                    )
+                    Canvas(modifier = Modifier.size(9.dp)) {
+                        drawDiamondGem(
+                            Offset(size.width * 0.5f, size.height * 0.5f),
+                            radius = 3.6.dp.toPx(),
+                            color = EchoCyan,
                         )
                     }
-                    // Dark obsidian inner chamber
-                    drawPath(
-                        framePath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xF00B111C), Color(0xF5190A10), Color(0xF006080F)),
+                    Text(
+                        text = "LV. $displayLevel",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.0.sp,
                         ),
-                        style = Fill,
+                        color = MoonIvory.copy(alpha = 0.90f),
+                        maxLines = 1,
                     )
+                }
 
-                    // 5 faceted ruby-crimson segments clipped neatly inside the gothic bevel
-                    val padLeft = 4f
-                    val padRight = bodyRight - 8f
-                    val segGap = 3.2f
-                    val usableW = (padRight - padLeft - segGap * (segments - 1)).coerceAtLeast(20f)
-                    val segW = usableW / segments
-                    val segTop = topY + 2.8f
-                    val segBot = botY - 2.8f
-                    val segH = (segBot - segTop).coerceAtLeast(4f)
-                    val skew = 3.2f
+                // Ornate beveled fiery crimson HP bar with heart icon, readout, and spear finial
+                Box(
+                    modifier = Modifier
+                        .width(214.dp)
+                        .height(22.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        val tipW = 10.dp.toPx()
+                        val bodyRight = w - tipW
+                        val midY = h * 0.5f
+                        val topY = 1.5.dp.toPx()
+                        val botY = h - 1.5.dp.toPx()
 
-                    for (i in 0 until segments) {
-                        val sx = padLeft + i * (segW + segGap)
-                        val segStart = i.toFloat() / segments
-                        val segEnd = (i + 1).toFloat() / segments
-                        val segFill = ((hpFraction - segStart) / (segEnd - segStart)).coerceIn(0f, 1f)
-
-                        val bgSeg = Path().apply {
-                            moveTo(sx + skew, segTop)
-                            lineTo(sx + segW + skew * 0.4f, segTop)
-                            lineTo(sx + segW - skew * 0.4f, segBot)
-                            lineTo(sx, segBot)
+                        val frame = Path().apply {
+                            moveTo(0f, topY)
+                            lineTo(bodyRight - 3.dp.toPx(), topY)
+                            lineTo(w - 1.dp.toPx(), midY)
+                            lineTo(bodyRight - 3.dp.toPx(), botY)
+                            lineTo(0f, botY)
                             close()
                         }
-                        drawPath(bgSeg, color = Color(0xFF210E14))
+                        if (isLowHp) {
+                            drawPath(
+                                frame,
+                                color = CrimsonVital.copy(alpha = 0.25f + 0.28f * hudPulse),
+                                style = Stroke(width = 4.dp.toPx()),
+                            )
+                        }
+                        // Dark obsidian trough
+                        drawPath(
+                            frame,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color(0xF51A090B), Color(0xF52A0F12), Color(0xF50A0608)),
+                            ),
+                            style = Fill,
+                        )
 
-                        if (segFill > 0f) {
-                            val fw = segW * segFill
-                            val fillSeg = Path().apply {
-                                moveTo(sx + skew, segTop)
-                                lineTo(sx + fw + skew * 0.4f, segTop)
-                                lineTo(sx + fw - skew * 0.4f, segBot)
-                                lineTo(sx, segBot)
+                        // Fiery crimson-orange fill
+                        val padL = 2.dp.toPx()
+                        val padR = bodyRight - 4.5.dp.toPx()
+                        val fillW = (padR - padL) * hpFraction
+                        if (fillW > 2.dp.toPx()) {
+                            val fillPath = Path().apply {
+                                moveTo(padL, topY + 2.dp.toPx())
+                                lineTo(padL + fillW, topY + 2.dp.toPx())
+                                lineTo(padL + fillW, botY - 2.dp.toPx())
+                                lineTo(padL, botY - 2.dp.toPx())
                                 close()
                             }
                             drawPath(
-                                fillSeg,
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color(0xFFFF8894), CrimsonVital, Color(0xFF8E1422), CrimsonDark),
-                                    startY = segTop,
-                                    endY = segBot,
+                                fillPath,
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF7D1114), FlameCrimson, Color(0xFFD63E26), FlameOrange),
+                                    startX = padL,
+                                    endX = padL + (padR - padL),
                                 ),
                             )
-                            // Crisp glass specular strip across top edge of ruby crystal
+                            // Specular flame sheen strip
                             drawLine(
-                                color = Color.White.copy(alpha = 0.45f),
-                                start = Offset(sx + skew + 1.5f, segTop + 1.6f),
-                                end = Offset(sx + fw + skew * 0.2f - 1f, segTop + 1.6f),
-                                strokeWidth = 1.4f,
+                                color = Color(0xFFFFCFB3).copy(alpha = 0.42f),
+                                start = Offset(padL + 1.dp.toPx(), topY + 3.2.dp.toPx()),
+                                end = Offset(padL + fillW - 1.dp.toPx(), topY + 3.2.dp.toPx()),
+                                strokeWidth = 1.2.dp.toPx(),
                             )
+                            // Subtle ember flecks inside HP bar
+                            val e1 = padL + fillW * 0.68f
+                            val e2 = padL + fillW * 0.84f
+                            if (fillW > 36.dp.toPx()) {
+                                drawCircle(Color(0xFFFFD8A6).copy(alpha = 0.6f), 1.3.dp.toPx(), Offset(e1, midY + 2.5.dp.toPx()))
+                                drawCircle(Color(0xFFFFAA66).copy(alpha = 0.5f), 1.1.dp.toPx(), Offset(e2, midY - 2.dp.toPx()))
+                            }
                         }
-                        // Facet divider shadow
-                        if (i < segments - 1) {
-                            val dx = sx + segW + segGap * 0.5f
-                            drawLine(
-                                color = BronzeBorder.copy(alpha = 0.65f),
-                                start = Offset(dx + skew * 0.35f, topY + 1.2f),
-                                end = Offset(dx - skew * 0.35f, botY - 1.2f),
-                                strokeWidth = 1.2f,
-                            )
-                        }
+
+                        // Antique gold outer bevel & spear diamond finial
+                        val frameColor = if (isLowHp) CrimsonVital.copy(alpha = 0.7f + 0.3f * hudPulse) else BronzeBorderBright
+                        drawPath(frame, color = frameColor, style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Miter))
+                        drawLine(
+                            color = ParchmentGold.copy(alpha = 0.48f),
+                            start = Offset(1.dp.toPx(), topY + 0.7.dp.toPx()),
+                            end = Offset(bodyRight - 4.dp.toPx(), topY + 0.7.dp.toPx()),
+                            strokeWidth = 0.7.dp.toPx(),
+                        )
+                        drawDiamondGem(
+                            center = Offset(bodyRight + 1.dp.toPx(), midY),
+                            radius = 3.0.dp.toPx(),
+                            color = if (isLowHp) CrimsonVital else EchoCyan,
+                        )
                     }
 
-                    // Antique bronze outer gothic bezel & spear-tip diamond cap
-                    drawPath(
-                        framePath,
-                        color = if (isLowHp) CrimsonVital.copy(alpha = 0.65f + 0.35f * hudPulse) else BronzeBorderBright,
-                        style = Stroke(width = 2.0f),
-                    )
-                    drawLine(
-                        color = Color(0xFFF6DEB0).copy(alpha = 0.5f),
-                        start = Offset(2f, topY + 1f),
-                        end = Offset(bodyRight - 8f, topY + 1f),
-                        strokeWidth = 0.9f,
-                    )
-                    // Glowing ruby jewel inside spear finial
-                    val gemC = Offset(bodyRight - 1.5f, midY)
-                    val gemR = 3.2f
-                    val gemPath = Path().apply {
-                        moveTo(gemC.x, gemC.y - gemR)
-                        lineTo(gemC.x + gemR, gemC.y)
-                        lineTo(gemC.x, gemC.y + gemR)
-                        lineTo(gemC.x - gemR, gemC.y)
-                        close()
-                    }
-                    drawPath(gemPath, color = if (hpFraction >= 0.99f) Color(0xFFFFA3AD) else BronzeBorder)
-                    // Inner bottom subtle highlight
-                    if (segH > 0f) {
-                        drawLine(
-                            color = BronzeBorder.copy(alpha = 0.45f),
-                            start = Offset(0f, botY + 0.5f),
-                            end = Offset(bodyRight - 8f, botY + 0.5f),
-                            strokeWidth = 0.8f,
+                    Row(
+                        modifier = Modifier.padding(start = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        // Stylized crimson heart icon
+                        Canvas(modifier = Modifier.size(12.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val heart = Path().apply {
+                                moveTo(w * 0.5f, h * 0.90f)
+                                cubicTo(w * 0.08f, h * 0.62f, w * 0.04f, h * 0.24f, w * 0.29f, h * 0.16f)
+                                cubicTo(w * 0.42f, h * 0.12f, w * 0.50f, h * 0.26f, w * 0.50f, h * 0.32f)
+                                cubicTo(w * 0.50f, h * 0.26f, w * 0.58f, h * 0.12f, w * 0.71f, h * 0.16f)
+                                cubicTo(w * 0.96f, h * 0.24f, w * 0.92f, h * 0.62f, w * 0.5f, h * 0.90f)
+                                close()
+                            }
+                            drawPath(heart, color = Color(0xFFFF6D72))
+                            drawPath(heart, color = Color(0xFF45070B), style = Stroke(width = 0.9.dp.toPx()))
+                            drawCircle(Color.White.copy(alpha = 0.72f), radius = w * 0.10f, center = Offset(w * 0.33f, h * 0.33f))
+                        }
+                        Text(
+                            text = "HP ${hud.hp} / ${hud.maxHp}",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                            ),
+                            color = MoonIvory,
+                            maxLines = 1,
                         )
                     }
                 }
 
-                // Tapered gothic Echo Energy bar with electric-cyan glow & spear tip
-                Canvas(
+                // Ornate beveled swirling cyan STAMINA (Echo) bar with wing glyph, readout, and spear finial
+                Box(
                     modifier = Modifier
-                        .width(172.dp)
-                        .height(12.dp),
+                        .width(188.dp)
+                        .height(17.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    val w = size.width
-                    val h = size.height
-                    val bodyRight = w - 10f
-                    val midY = h * 0.5f
-                    val topY = 1.5f
-                    val botY = h - 1.5f
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        val tipW = 9.dp.toPx()
+                        val bodyRight = w - tipW
+                        val midY = h * 0.5f
+                        val topY = 1.2.dp.toPx()
+                        val botY = h - 1.2.dp.toPx()
 
-                    val frame = Path().apply {
-                        moveTo(0f, topY)
-                        lineTo(bodyRight - 5f, topY)
-                        lineTo(bodyRight + 8f, midY)
-                        lineTo(bodyRight - 5f, botY)
-                        lineTo(0f, botY)
-                        close()
-                    }
-                    drawPath(frame, color = Color(0xF007111F))
-
-                    val fillLeft = 2.5f
-                    val fillMaxW = (bodyRight - 6f - fillLeft).coerceAtLeast(10f)
-                    val fillW = fillMaxW * echoFraction
-                    if (fillW > 1.5f) {
-                        val fillRect = Path().apply {
-                            moveTo(fillLeft, topY + 2f)
-                            lineTo(fillLeft + fillW, topY + 2f)
-                            lineTo(fillLeft + fillW - 1.6f, botY - 2f)
-                            lineTo(fillLeft, botY - 2f)
+                        val frame = Path().apply {
+                            moveTo(0f, topY)
+                            lineTo(bodyRight - 3.dp.toPx(), topY)
+                            lineTo(w - 1.dp.toPx(), midY)
+                            lineTo(bodyRight - 3.dp.toPx(), botY)
+                            lineTo(0f, botY)
                             close()
                         }
-                        drawPath(
-                            fillRect,
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(EchoCyanDeep, EchoCyan, Color(0xFFD6F9FF)),
-                                startX = fillLeft,
-                                endX = fillLeft + fillW,
-                            ),
+                        drawPath(frame, color = Color(0xF507121E))
+
+                        val padL = 2.dp.toPx()
+                        val padR = bodyRight - 4.dp.toPx()
+                        val fillW = (padR - padL) * echoFraction
+                        if (fillW > 2.dp.toPx()) {
+                            val fillPath = Path().apply {
+                                moveTo(padL, topY + 1.8.dp.toPx())
+                                lineTo(padL + fillW, topY + 1.8.dp.toPx())
+                                lineTo(padL + fillW, botY - 1.8.dp.toPx())
+                                lineTo(padL, botY - 1.8.dp.toPx())
+                                close()
+                            }
+                            drawPath(
+                                fillPath,
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF0E4D66), EchoCyanDeep, EchoCyan, Color(0xFFD6F9FF)),
+                                    startX = padL,
+                                    endX = padL + (padR - padL),
+                                ),
+                            )
+                            // Swirling luminous highlight arc
+                            val swirl = Path().apply {
+                                moveTo(padL + fillW * 0.25f, midY + 2.dp.toPx())
+                                quadraticTo(padL + fillW * 0.58f, midY - 3.dp.toPx(), padL + fillW - 1.dp.toPx(), midY + 0.5.dp.toPx())
+                            }
+                            drawPath(swirl, color = Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round))
+                            // Tip spark
+                            drawCircle(EchoCyan.copy(alpha = 0.55f), radius = 4.dp.toPx(), center = Offset(padL + fillW, midY))
+                            drawCircle(Color.White.copy(alpha = 0.9f), radius = 1.5.dp.toPx(), center = Offset(padL + fillW, midY))
+                        }
+
+                        drawPath(frame, color = SteelBevel.copy(alpha = 0.95f), style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Miter))
+                        drawLine(
+                            color = EchoCyan.copy(alpha = 0.42f),
+                            start = Offset(1.dp.toPx(), topY + 0.6.dp.toPx()),
+                            end = Offset(bodyRight - 4.dp.toPx(), topY + 0.6.dp.toPx()),
+                            strokeWidth = 0.6.dp.toPx(),
                         )
-                        // Leading edge diamond spark
-                        val sx = fillLeft + fillW
-                        drawCircle(
-                            color = EchoCyan.copy(alpha = 0.65f),
-                            radius = 5.5f,
-                            center = Offset(sx, midY),
-                        )
-                        drawCircle(
-                            color = Color.White,
-                            radius = 1.9f,
-                            center = Offset(sx, midY),
+                        drawDiamondGem(
+                            center = Offset(bodyRight + 0.8.dp.toPx(), midY),
+                            radius = 2.6.dp.toPx(),
+                            color = EchoCyan,
                         )
                     }
 
-                    drawPath(frame, color = BronzeBorderBright.copy(alpha = 0.9f), style = Stroke(width = 1.5f))
+                    Row(
+                        modifier = Modifier.padding(start = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        // Stylized wing glyph matching reference stamina bar
+                        Canvas(modifier = Modifier.size(11.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val feather = Path().apply {
+                                moveTo(w * 0.10f, h * 0.82f)
+                                quadraticTo(w * 0.32f, h * 0.25f, w * 0.92f, h * 0.18f)
+                                quadraticTo(w * 0.64f, h * 0.46f, w * 0.52f, h * 0.66f)
+                                lineTo(w * 0.10f, h * 0.82f)
+                                close()
+                            }
+                            drawPath(feather, color = Color(0xFFD6F9FF))
+                            drawLine(EchoCyanDeep, Offset(w * 0.20f, h * 0.66f), Offset(w * 0.72f, h * 0.34f), 0.9.dp.toPx(), StrokeCap.Round)
+                        }
+                        Text(
+                            text = "STAMINA ${hud.echoEnergy.toInt()} / ${hud.maxEcho.toInt()}",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                            ),
+                            color = MoonIvory,
+                            maxLines = 1,
+                        )
+                    }
                 }
 
-                // 3 faceted diamond rune pips beneath Echo bar
+                // 3 faceted cyan diamond gems seated inside antique-bronze beveled sockets
                 Row(
-                    modifier = Modifier.padding(start = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(start = 6.dp, top = 1.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val litCount = when {
@@ -419,27 +569,28 @@ fun GameHud(
                     for (i in 0 until 3) {
                         val lit = i < litCount
                         val pipColor = if (hud.memoryShiftRemaining > 0f) EmberGold else EchoCyan
-                        Canvas(modifier = Modifier.size(11.dp)) {
+                        Canvas(modifier = Modifier.size(16.dp)) {
                             val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                            val r = size.minDimension * 0.44f
-                            val diamond = Path().apply {
-                                moveTo(c.x, c.y - r)
-                                lineTo(c.x + r, c.y)
-                                lineTo(c.x, c.y + r)
-                                lineTo(c.x - r, c.y)
+                            val sockR = 6.2.dp.toPx()
+                            val socket = Path().apply {
+                                moveTo(c.x, c.y - sockR)
+                                lineTo(c.x + sockR * 0.82f, c.y)
+                                lineTo(c.x, c.y + sockR)
+                                lineTo(c.x - sockR * 0.82f, c.y)
                                 close()
                             }
+                            drawPath(socket, color = Color(0xFF0A121D))
+                            drawPath(socket, color = BronzeBorderBright, style = Stroke(width = 1.2.dp.toPx()))
                             if (lit) {
-                                drawCircle(pipColor.copy(alpha = 0.35f + 0.15f * hudPulse), radius = r * 1.45f, center = c)
-                                drawPath(diamond, color = pipColor)
-                                drawPath(diamond, color = Color.White.copy(alpha = 0.8f), style = Stroke(width = 0.9f))
+                                drawCircle(pipColor.copy(alpha = 0.32f + 0.16f * hudPulse), radius = sockR * 1.2f, center = c)
+                                drawDiamondGem(c, radius = 4.2.dp.toPx(), color = pipColor)
                             } else {
-                                drawPath(diamond, color = AbyssBlack.copy(alpha = 0.88f))
-                                drawPath(diamond, color = BronzeBorder.copy(alpha = 0.88f), style = Stroke(width = 1.2f))
+                                drawDiamondGem(c, radius = 3.0.dp.toPx(), color = Color(0xFF1F3448), coreColor = SteelBevel.copy(alpha = 0.45f))
                             }
                         }
                     }
                 }
+
                 // Reality Shift active timer pill
                 AnimatedVisibility(
                     visible = hud.memoryShiftRemaining > 0f,
@@ -448,9 +599,9 @@ fun GameHud(
                 ) {
                     val shiftFrac = (hud.memoryShiftRemaining / hud.memoryShiftTotal.coerceAtLeast(1f)).coerceIn(0f, 1f)
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = EchoCyanDeep.copy(alpha = 0.78f),
-                        border = BorderStroke(1.dp, EchoCyan),
+                        shape = RoundedCornerShape(8.dp),
+                        color = EchoCyanDeep.copy(alpha = 0.84f),
+                        border = BorderStroke(1.2.dp, BronzeBorderBright),
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
                         Column(
@@ -459,18 +610,18 @@ fun GameHud(
                         ) {
                             Text(
                                 text = "${strings.realityTimerPrefix} ${kotlin.math.ceil(hud.memoryShiftRemaining).toInt()}s",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    letterSpacing = 1.2.sp,
-                                    fontSize = 10.sp,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    letterSpacing = 1.1.sp,
+                                    fontSize = 9.5.sp,
                                 ),
-                                color = MoonIvory,
+                                color = ParchmentGold,
                             )
                             Box(
                                 modifier = Modifier
                                     .width(108.dp)
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(AbyssBlack.copy(alpha = 0.65f)),
+                                    .background(AbyssBlack.copy(alpha = 0.72f)),
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -489,64 +640,55 @@ fun GameHud(
             }
         }
 
-        // TOP-CENTER: Atmospheric Zone Banner fade-in/out
+        // TOP-CENTER: Atmospheric Zone Banner fade-in/out (suppressed during boss fights to prevent overlap)
         AnimatedVisibility(
-            visible = showZoneBanner,
+            visible = showZoneBanner && !hud.bossEncounterActive,
             enter = fadeIn(tween(550)),
             exit = fadeOut(tween(750)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 8.dp),
+                .padding(top = 6.dp),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = zoneTitle,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        letterSpacing = 3.2.sp,
-                        fontSize = 14.sp,
+                        letterSpacing = 3.0.sp,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
                     ),
-                    color = MoonIvory,
+                    color = ParchmentGold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                Box(
-                    modifier = Modifier
-                        .width(140.dp)
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, EchoCyan.copy(alpha = 0.8f), Color.Transparent),
-                            )
-                        ),
-                )
+                Spacer(modifier = Modifier.height(2.dp))
+                RunicDivider(modifier = Modifier.width(164.dp), color = BronzeBorderBright, centerColor = EchoCyan)
             }
         }
 
-        // TOP-RIGHT: Enemies defeated, Memory counter & Pause button
+        // TOP-RIGHT: Ornate counters, Map medallion, Codex medallion, Pause medallion
         Row(
             modifier = Modifier.align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (hud.totalEnemies > 0) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = GlassPanel,
-                    border = BorderStroke(1.dp, GlassBorderMuted),
+                    border = BorderStroke(1.2.dp, BronzeBorderBright.copy(alpha = 0.85f)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(CrimsonVital),
-                        )
+                        Canvas(modifier = Modifier.size(9.dp)) {
+                            drawDiamondGem(Offset(size.width * 0.5f, size.height * 0.5f), 3.4.dp.toPx(), CrimsonVital)
+                        }
                         Text(
                             text = "${hud.enemiesDefeated}/${hud.totalEnemies}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.8.sp),
                             color = MoonIvory,
                         )
                     }
@@ -554,12 +696,12 @@ fun GameHud(
             }
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = GlassPanel,
-                border = BorderStroke(1.dp, GlassBorderMuted),
+                border = BorderStroke(1.2.dp, BronzeBorderBright.copy(alpha = 0.85f)),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
@@ -567,12 +709,12 @@ fun GameHud(
                         imageVector = Icons.Outlined.AutoAwesome,
                         contentDescription = null,
                         tint = EchoCyan,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(13.dp),
                     )
                     Text(
                         text = "${hud.memoriesFound}/${hud.totalMemories}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MoonIvory,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.8.sp),
+                        color = ParchmentGold,
                     )
                 }
             }
@@ -595,21 +737,15 @@ fun GameHud(
                     )
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                        val r = size.minDimension * 0.46f
-                        drawCircle(BronzeBorderBright, radius = r, center = c, style = Stroke(width = 2.0f))
-                        val rivetR = 2.4f
+                        val r = size.minDimension * 0.45f
+                        drawCircle(BronzeBorderBright, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
                         for (i in 0..3) {
                             val rad = Math.toRadians(i * 90.0)
-                            val rx = c.x + (cos(rad) * r).toFloat()
-                            val ry = c.y + (sin(rad) * r).toFloat()
-                            val d = Path().apply {
-                                moveTo(rx, ry - rivetR)
-                                lineTo(rx + rivetR, ry)
-                                lineTo(rx, ry + rivetR)
-                                lineTo(rx - rivetR, ry)
-                                close()
-                            }
-                            drawPath(d, color = BronzeBorderBright)
+                            drawDiamondGem(
+                                Offset(c.x + (cos(rad) * r).toFloat(), c.y + (sin(rad) * r).toFloat()),
+                                radius = 2.0.dp.toPx(),
+                                color = if (i == 0) EchoCyan else BronzeBorderBright,
+                            )
                         }
                     }
                 }
@@ -620,31 +756,46 @@ fun GameHud(
                     onClick = onInventoryClick,
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(Color(0xCC162942), Color(0xE60B121D)),
-                            )
+                        .semantics { contentDescription = codexStrings.hudCodexBtn }
+                        .testTag("inventory_button"),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0xE0162B47), Color(0xF009111C)),
+                                )
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Inventory2,
+                            contentDescription = codexStrings.hudCodexBtn,
+                            tint = if (hud.memoryShiftRemaining > 0f) EchoCyan else EmberGold,
+                            modifier = Modifier.size(20.dp),
                         )
-                        .border(
-                            1.5.dp,
-                            when {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                            val r = size.minDimension * 0.47f
+                            val ringCol = when {
                                 hud.memoryShiftRemaining > 0f -> EchoCyan
                                 hud.availableSkillPoints > 0 -> EmberGold
                                 else -> BronzeBorderBright
-                            },
-                            CircleShape,
-                        )
-                        .padding(2.5.dp)
-                        .border(0.8.dp, EchoCyan.copy(alpha = 0.45f), CircleShape)
-                        .testTag("inventory_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = codexStrings.hudCodexBtn,
-                        tint = if (hud.memoryShiftRemaining > 0f) EchoCyan else EmberGold,
-                        modifier = Modifier.size(21.dp),
-                    )
+                            }
+                            drawCircle(ringCol, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
+                            drawCircle(EchoCyan.copy(alpha = 0.35f), radius = r - 2.dp.toPx(), center = c, style = Stroke(width = 0.7.dp.toPx()))
+                            for (i in 0..3) {
+                                val rad = Math.toRadians(i * 90.0)
+                                drawDiamondGem(
+                                    Offset(c.x + (cos(rad) * r).toFloat(), c.y + (sin(rad) * r).toFloat()),
+                                    radius = 1.8.dp.toPx(),
+                                    color = if (hud.availableSkillPoints > 0) EmberGold else EchoCyan,
+                                )
+                            }
+                        }
+                    }
                 }
                 if (hud.availableSkillPoints > 0) {
                     Box(
@@ -677,21 +828,15 @@ fun GameHud(
                     )
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                        val r = size.minDimension * 0.46f
-                        drawCircle(BronzeBorderBright, radius = r, center = c, style = Stroke(width = 2.0f))
-                        val rivetR = 2.4f
+                        val r = size.minDimension * 0.45f
+                        drawCircle(BronzeBorderBright, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
                         for (i in 0..3) {
                             val rad = Math.toRadians(i * 90.0)
-                            val rx = c.x + (cos(rad) * r).toFloat()
-                            val ry = c.y + (sin(rad) * r).toFloat()
-                            val d = Path().apply {
-                                moveTo(rx, ry - rivetR)
-                                lineTo(rx + rivetR, ry)
-                                lineTo(rx, ry + rivetR)
-                                lineTo(rx - rivetR, ry)
-                                close()
-                            }
-                            drawPath(d, color = BronzeBorderBright)
+                            drawDiamondGem(
+                                Offset(c.x + (cos(rad) * r).toFloat(), c.y + (sin(rad) * r).toFloat()),
+                                radius = 2.0.dp.toPx(),
+                                color = if (i == 0) EchoCyan else BronzeBorderBright,
+                            )
                         }
                     }
                 }
@@ -700,9 +845,9 @@ fun GameHud(
 
         // Compact Metroidvania Zone Strip Minimap beneath top-right controls
         Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = AbyssBlack.copy(alpha = 0.66f),
-            border = BorderStroke(1.dp, GlassBorderMuted),
+            shape = RoundedCornerShape(6.dp),
+            color = AbyssBlack.copy(alpha = 0.76f),
+            border = BorderStroke(1.dp, BronzeBorderBright.copy(alpha = 0.75f)),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 56.dp)
@@ -712,37 +857,34 @@ fun GameHud(
             val pxNorm = (hud.posX / worldW).coerceIn(0f, 1f)
             Canvas(
                 modifier = Modifier
-                    .width(136.dp)
+                    .width(142.dp)
                     .height(14.dp)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
             ) {
                 val w = size.width
                 val midY = size.height * 0.5f
-                // Six biome segments covering 0 .. 7200f
                 val segs = listOf(
-                    Triple(0f, 1140f / worldW, Color(0xFF33475C)),
-                    Triple(1140f / worldW, 2480f / worldW, Color(0xFF2D6257)),
-                    Triple(2480f / worldW, 3840f / worldW, Color(0xFF4B5568)),
-                    Triple(3840f / worldW, 4960f / worldW, if (hud.bossDefeated) Color(0xFF6EE7B7) else Color(0xFF7A2D36)),
-                    Triple(4960f / worldW, 6080f / worldW, Color(0xFF4A3D73)),
-                    Triple(6080f / worldW, 1f, if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFF6B3C7A)),
+                    Triple(0f, 1140f / worldW, Color(0xFF3A526B)),
+                    Triple(1140f / worldW, 2480f / worldW, Color(0xFF2D7062)),
+                    Triple(2480f / worldW, 3840f / worldW, Color(0xFF56647B)),
+                    Triple(3840f / worldW, 4960f / worldW, if (hud.bossDefeated) Color(0xFF6EE7B7) else Color(0xFF94333E)),
+                    Triple(4960f / worldW, 6080f / worldW, Color(0xFF59488B)),
+                    Triple(6080f / worldW, 1f, if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFF814794)),
                 )
+                val sw = 3.0.dp.toPx()
                 for ((start, end, col) in segs) {
-                    drawLine(col, Offset(w * start, midY), Offset(w * end, midY), strokeWidth = 4f)
+                    drawLine(col, Offset(w * start, midY), Offset(w * end, midY), strokeWidth = sw)
                 }
-                // Live player dot
-                drawCircle(color = EchoCyan, radius = 3.6f, center = Offset(w * pxNorm, midY))
-                // Rootbound Guardian beacon
-                drawCircle(
-                    color = if (hud.bossDefeated) Color(0xFF6EE7B7) else EmberGold,
-                    radius = 2.6f,
+                drawDiamondGem(Offset(w * pxNorm, midY), 3.0.dp.toPx(), EchoCyan)
+                drawDiamondGem(
                     center = Offset(w * (4520f / worldW), midY),
+                    radius = 2.2.dp.toPx(),
+                    color = if (hud.bossDefeated) Color(0xFF6EE7B7) else EmberGold,
                 )
-                // Hollow Bellkeeper beacon
-                drawCircle(
-                    color = if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFFC4B5FD),
-                    radius = 2.6f,
+                drawDiamondGem(
                     center = Offset(w * (6760f / worldW), midY),
+                    radius = 2.2.dp.toPx(),
+                    color = if (hud.bellkeeperDefeated) Color(0xFF6EE7B7) else Color(0xFFC4B5FD),
                 )
             }
         }
@@ -805,42 +947,41 @@ fun GameHud(
                 }
                 Canvas(
                     modifier = Modifier
-                        .width(368.dp)
-                        .height(22.dp),
+                        .width(340.dp)
+                        .height(21.dp),
                 ) {
                     val w = size.width
                     val h = size.height
                     val midY = h * 0.5f
-                    val inset = 14f
-                    val topY = 3.5f
-                    val botY = h - 3.5f
+                    val inset = 10.dp.toPx()
+                    val topY = 2.dp.toPx()
+                    val botY = h - 2.dp.toPx()
 
                     val barPath = Path().apply {
                         moveTo(inset, topY)
                         lineTo(w - inset, topY)
-                        lineTo(w - 2f, midY)
+                        lineTo(w - 1.dp.toPx(), midY)
                         lineTo(w - inset, botY)
                         lineTo(inset, botY)
-                        lineTo(2f, midY)
+                        lineTo(1.dp.toPx(), midY)
                         close()
                     }
-                    // Inner obsidian trough
                     drawPath(
                         barPath,
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xF2080D16), Color(0xF215121B), Color(0xF205080E)),
+                            colors = listOf(Color(0xF5080D16), Color(0xF515121B), Color(0xF505080E)),
                         ),
                     )
 
-                    val fillLeft = inset + 2f
-                    val fillRightMax = w - inset - 2f
+                    val fillLeft = inset + 1.5.dp.toPx()
+                    val fillRightMax = w - inset - 1.5.dp.toPx()
                     val fillW = (fillRightMax - fillLeft) * hpFrac
-                    if (fillW > 2f) {
+                    if (fillW > 1.5.dp.toPx()) {
                         val fPath = Path().apply {
-                            moveTo(fillLeft, topY + 2.4f)
-                            lineTo(fillLeft + fillW, topY + 2.4f)
-                            lineTo(fillLeft + fillW, botY - 2.4f)
-                            lineTo(fillLeft, botY - 2.4f)
+                            moveTo(fillLeft, topY + 2.dp.toPx())
+                            lineTo(fillLeft + fillW, topY + 2.dp.toPx())
+                            lineTo(fillLeft + fillW, botY - 2.dp.toPx())
+                            lineTo(fillLeft, botY - 2.dp.toPx())
                             close()
                         }
                         drawPath(
@@ -851,80 +992,61 @@ fun GameHud(
                                 endX = fillLeft + fillW,
                             ),
                         )
-                        // Specular glass highlight strip
                         drawLine(
                             color = Color.White.copy(alpha = 0.40f),
-                            start = Offset(fillLeft + 2f, topY + 4f),
-                            end = Offset(fillLeft + fillW - 2f, topY + 4f),
-                            strokeWidth = 1.6f,
+                            start = Offset(fillLeft + 2.dp.toPx(), topY + 3.2.dp.toPx()),
+                            end = Offset(fillLeft + fillW - 2.dp.toPx(), topY + 3.2.dp.toPx()),
+                            strokeWidth = 1.2.dp.toPx(),
                         )
                     }
 
-                    // Antique bronze gothic outer bezel
-                    drawPath(barPath, color = frameColor, style = Stroke(width = 2.0f))
+                    drawPath(barPath, color = frameColor, style = Stroke(width = 1.6.dp.toPx()))
 
-                    // Phase diamond dividers (50% for Bellkeeper, 33%/66% for Guardian)
                     val notches = if (isBellkeeper) listOf(0.50f) else listOf(0.33f, 0.66f)
                     for (nf in notches) {
                         val nx = fillLeft + (fillRightMax - fillLeft) * nf
                         drawLine(
                             color = AbyssBlack.copy(alpha = 0.85f),
-                            start = Offset(nx, topY + 1f),
-                            end = Offset(nx, botY - 1f),
-                            strokeWidth = 2.2f,
+                            start = Offset(nx, topY + 1.dp.toPx()),
+                            end = Offset(nx, botY - 1.dp.toPx()),
+                            strokeWidth = 1.8.dp.toPx(),
                         )
-                        val d = Path().apply {
-                            moveTo(nx, midY - 4.2f)
-                            lineTo(nx + 4.2f, midY)
-                            lineTo(nx, midY + 4.2f)
-                            lineTo(nx - 4.2f, midY)
-                            close()
-                        }
-                        drawPath(d, color = frameColor)
+                        drawDiamondGem(Offset(nx, midY), radius = 3.2.dp.toPx(), color = frameColor)
                     }
 
-                    // Glowing diamond finials on left & right tips
-                    for (fx in listOf(8f, w - 8f)) {
-                        val fin = Path().apply {
-                            moveTo(fx, midY - 4.6f)
-                            lineTo(fx + 4.6f, midY)
-                            lineTo(fx, midY + 4.6f)
-                            lineTo(fx - 4.6f, midY)
-                            close()
-                        }
-                        drawPath(fin, color = frameColor)
-                        drawCircle(Color.White.copy(alpha = 0.8f), radius = 1.4f, center = Offset(fx, midY))
+                    for (fx in listOf(6.dp.toPx(), w - 6.dp.toPx())) {
+                        drawDiamondGem(Offset(fx, midY), radius = 3.4.dp.toPx(), color = frameColor)
                     }
                 }
-                // Compact gothic stagger meter beneath boss HP
                 Canvas(
                     modifier = Modifier
-                        .width(232.dp)
+                        .width(220.dp)
                         .height(7.dp),
                 ) {
                     val w = size.width
                     val h = size.height
                     val midY = h * 0.5f
                     val stFrac = if (hud.bossStaggered) 1f else hud.bossStagger.coerceIn(0f, 1f)
+                    val tip = 4.dp.toPx()
                     val stPath = Path().apply {
-                        moveTo(6f, 1f)
-                        lineTo(w - 6f, 1f)
+                        moveTo(tip, 0.8.dp.toPx())
+                        lineTo(w - tip, 0.8.dp.toPx())
                         lineTo(w, midY)
-                        lineTo(w - 6f, h - 1f)
-                        lineTo(6f, h - 1f)
+                        lineTo(w - tip, h - 0.8.dp.toPx())
+                        lineTo(tip, h - 0.8.dp.toPx())
                         lineTo(0f, midY)
                         close()
                     }
-                    drawPath(stPath, color = AbyssBlack.copy(alpha = 0.78f))
-                    val fw = (w - 14f) * stFrac
-                    if (fw > 1f) {
+                    drawPath(stPath, color = AbyssBlack.copy(alpha = 0.82f))
+                    val fw = (w - tip * 2.2f) * stFrac
+                    if (fw > 1.dp.toPx()) {
                         drawRect(
                             color = if (hud.bossStaggered) EchoCyan else frameColor.copy(alpha = 0.9f),
-                            topLeft = Offset(7f, 2f),
-                            size = androidx.compose.ui.geometry.Size(fw, h - 4f),
+                            topLeft = Offset(tip * 1.1f, 1.5.dp.toPx()),
+                            size = Size(fw, h - 3.dp.toPx()),
                         )
                     }
-                    drawPath(stPath, color = BronzeBorder.copy(alpha = 0.65f), style = Stroke(width = 1.0f))
+                    drawPath(stPath, color = BronzeBorderBright.copy(alpha = 0.7f), style = Stroke(width = 0.9.dp.toPx()))
                 }
             }
         }
@@ -950,29 +1072,34 @@ fun GameHud(
                 ToastMessage.CHECKPOINT_SAVED, ToastMessage.REWARD_UNLOCKED -> EmberGold
                 null -> MoonIvory
             }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = GlassPanel,
-                border = BorderStroke(1.dp, if (toastTint == EchoCyan) EchoCyan.copy(alpha = 0.7f) else GlassBorder),
+            OrnamentalPanel(
+                borderColor = if (toastTint == EchoCyan) EchoCyan.copy(alpha = 0.85f) else BronzeBorderBright,
+                accentGlow = toastTint,
+                gemColor = toastTint,
+                cornerLength = 9.dp,
+                showCornerGems = false,
             ) {
                 Text(
                     text = messageText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 12.sp,
+                        letterSpacing = 0.8.sp,
+                    ),
                     color = toastTint,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
                 )
             }
         }
 
-        // Optional Technical Debug Telemetry Overlay
+        // Optional Technical Debug Telemetry Overlay (shifted safely below taller ornate Warden cluster)
         if (showDebugHud) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = AbyssBlack.copy(alpha = 0.72f),
-                border = BorderStroke(1.dp, EchoCyan.copy(alpha = 0.4f)),
+                color = AbyssBlack.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, EchoCyan.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(top = 56.dp),
+                    .padding(top = 104.dp),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                     Text(

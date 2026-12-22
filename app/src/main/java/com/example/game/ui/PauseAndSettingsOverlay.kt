@@ -79,6 +79,7 @@ import com.example.ui.theme.EchoCyan
 import com.example.ui.theme.EchoCyanDeep
 import com.example.ui.theme.EmberGold
 import com.example.ui.theme.MoonIvory
+import com.example.ui.theme.ParchmentGold
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -124,22 +125,21 @@ fun PauseOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AbyssBlack.copy(alpha = 0.76f))
-            .clickable(enabled = true, onClick = {}),
+            .background(AbyssBlack.copy(alpha = 0.78f))
+            .clickable(enabled = true, onClick = {})
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        OrnamentalPanel(
+            borderColor = BronzeBorderBright,
+            accentGlow = EchoCyan,
+            gemColor = EchoCyan,
+            backgroundAlpha = 0.96f,
+            cornerLength = 16.dp,
             modifier = Modifier
-                .width(366.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xF50B1322), Color(0xFA060A14)),
-                    )
-                )
-                .border(1.8.dp, BronzeBorderBright, RoundedCornerShape(10.dp))
-                .padding(4.dp)
-                .border(0.9.dp, BronzeBorder.copy(alpha = 0.35f), RoundedCornerShape(7.dp)),
+                .widthIn(max = 376.dp)
+                .fillMaxWidth(0.86f),
         ) {
             Column(
                 modifier = Modifier
@@ -155,7 +155,7 @@ fun PauseOverlay(
                         letterSpacing = 3.5.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = BronzeBorderBright,
+                    color = ParchmentGold,
                 )
                 RunicDivider(
                     color = BronzeBorderBright,
@@ -245,10 +245,10 @@ fun SettingsOverlay(
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .widthIn(max = 720.dp)
-                .fillMaxWidth(0.90f)
+                .widthIn(max = 740.dp)
+                .fillMaxWidth(0.93f)
                 .fillMaxHeight(0.92f)
-                .padding(top = 14.dp, end = 12.dp, bottom = 4.dp, start = 6.dp),
+                .padding(top = 20.dp, end = 16.dp, bottom = 8.dp, start = 8.dp),
         ) {
             // Main Obsidian + Bronze Ornate Frame matching 02_configuracoes_a7165353.png
             Box(
@@ -279,43 +279,48 @@ fun SettingsOverlay(
                             center = Offset(w * 0.72f, h * 0.85f),
                         )
 
-                        // Outer & inner bronze frame lines
+                        // Outer & inner dp-scaled antique-bronze frame lines
+                        val pad = 1.dp.toPx()
+                        val inset = 4.5.dp.toPx()
                         drawRoundRect(
-                            color = BronzeBorderBright.copy(alpha = 0.82f),
-                            topLeft = Offset(1.5f, 1.5f),
-                            size = Size(w - 3f, h - 3f),
-                            cornerRadius = CornerRadius(8f, 8f),
-                            style = Stroke(width = 1.6f),
+                            color = BronzeBorderBright.copy(alpha = 0.90f),
+                            topLeft = Offset(pad, pad),
+                            size = Size(w - pad * 2f, h - pad * 2f),
+                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                            style = Stroke(width = 1.5.dp.toPx()),
                         )
                         drawRoundRect(
-                            color = BronzeBorder.copy(alpha = 0.28f),
-                            topLeft = Offset(6f, 6f),
-                            size = Size(w - 12f, h - 12f),
-                            cornerRadius = CornerRadius(5f, 5f),
-                            style = Stroke(width = 1f),
+                            color = BronzeBorder.copy(alpha = 0.30f),
+                            topLeft = Offset(inset, inset),
+                            size = Size(w - inset * 2f, h - inset * 2f),
+                            cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                            style = Stroke(width = 0.9.dp.toPx()),
                         )
 
-                        // Ornate filigree corner flourishes on all 4 corners
+                        // Ornate filigree corner brackets & cyan diamond studs on corners
                         val fc = BronzeBorderBright
-                        val arm = 24f
-                        val sw = 2.4f
+                        val arm = 16.dp.toPx()
+                        val sw = 2.0.dp.toPx()
+                        val cp = 1.8.dp.toPx()
+                        val gemOff = 7.5.dp.toPx()
+                        val gemR = 2.6.dp.toPx()
                         // Top-left
-                        drawLine(fc, Offset(2f, 2f + arm), Offset(2f, 2f), sw)
-                        drawLine(fc, Offset(2f, 2f), Offset(2f + arm, 2f), sw)
-                        drawCircle(fc, radius = 3.2f, center = Offset(8f, 8f))
+                        drawLine(fc, Offset(cp, cp + arm), Offset(cp, cp), sw, StrokeCap.Round)
+                        drawLine(fc, Offset(cp, cp), Offset(cp + arm, cp), sw, StrokeCap.Round)
+                        drawDiamondGem(Offset(gemOff, gemOff), gemR, EchoCyan)
                         // Top-right
-                        drawLine(fc, Offset(w - 2f - arm, 2f), Offset(w - 2f, 2f), sw)
-                        drawLine(fc, Offset(w - 2f, 2f), Offset(w - 2f, 2f + arm), sw)
+                        drawLine(fc, Offset(w - cp - arm, cp), Offset(w - cp, cp), sw, StrokeCap.Round)
+                        drawLine(fc, Offset(w - cp, cp), Offset(w - cp, cp + arm), sw, StrokeCap.Round)
                         // Bottom-left
-                        drawLine(fc, Offset(2f, h - 2f - arm), Offset(2f, h - 2f), sw)
-                        drawLine(fc, Offset(2f, h - 2f), Offset(2f + arm, h - 2f), sw)
-                        drawCircle(fc, radius = 3.2f, center = Offset(8f, h - 8f))
+                        drawLine(fc, Offset(cp, h - cp - arm), Offset(cp, h - cp), sw, StrokeCap.Round)
+                        drawLine(fc, Offset(cp, h - cp), Offset(cp + arm, h - cp), sw, StrokeCap.Round)
+                        drawDiamondGem(Offset(gemOff, h - gemOff), gemR, EchoCyan)
                         // Bottom-right
-                        drawLine(fc, Offset(w - 2f - arm, h - 2f), Offset(w - 2f, h - 2f), sw)
-                        drawLine(fc, Offset(w - 2f, h - 2f), Offset(w - 2f, h - 2f - arm), sw)
-                        drawCircle(fc, radius = 3.2f, center = Offset(w - 8f, h - 8f))
+                        drawLine(fc, Offset(w - cp - arm, h - cp), Offset(w - cp, h - cp), sw, StrokeCap.Round)
+                        drawLine(fc, Offset(w - cp, h - cp), Offset(w - cp, h - cp - arm), sw, StrokeCap.Round)
+                        drawDiamondGem(Offset(w - gemOff, h - gemOff), gemR, EchoCyan)
                     }
-                    .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 8.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 10.dp),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Two-column Split: Left Sidebar Tabs + Vertical Divider + Right Option Panel
@@ -374,21 +379,14 @@ fun SettingsOverlay(
                             val cx = size.width * 0.5f
                             drawLine(
                                 brush = Brush.verticalGradient(
-                                    listOf(Color.Transparent, BronzeBorder.copy(alpha = 0.55f), BronzeBorder.copy(alpha = 0.55f), Color.Transparent)
+                                    listOf(Color.Transparent, BronzeBorderBright.copy(alpha = 0.62f), BronzeBorderBright.copy(alpha = 0.62f), Color.Transparent)
                                 ),
-                                start = Offset(cx, 6f),
-                                end = Offset(cx, size.height - 6f),
-                                strokeWidth = 1.2f,
+                                start = Offset(cx, 4.dp.toPx()),
+                                end = Offset(cx, size.height - 4.dp.toPx()),
+                                strokeWidth = 1.0.dp.toPx(),
                             )
                             val markerY = ((activeIdx + 0.5f) / 6f) * size.height.coerceAtLeast(1f)
-                            val diamond = Path().apply {
-                                moveTo(cx, markerY - 5f)
-                                lineTo(cx + 4f, markerY)
-                                lineTo(cx, markerY + 5f)
-                                lineTo(cx - 4f, markerY)
-                                close()
-                            }
-                            drawPath(diamond, color = EchoCyan.copy(alpha = 0.85f))
+                            drawDiamondGem(Offset(cx, markerY), radius = 3.2.dp.toPx(), color = EchoCyan)
                         }
 
                         // Right Option Content Area
@@ -793,7 +791,7 @@ fun SettingsOverlay(
                 }
             }
 
-            // Top Center Ornate "OPÇÕES" Header Plaque protruding over top border
+            // Top Center Ornate "OPÇÕES" Header Plaque protruding over top border (dp-scaled)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -801,25 +799,28 @@ fun SettingsOverlay(
                     .drawBehind {
                         val w = size.width
                         val h = size.height
-                        val wing = 18f
+                        val wing = 12.dp.toPx()
+                        val pad = 1.dp.toPx()
                         val plaque = Path().apply {
                             moveTo(0f, h * 0.5f)
-                            lineTo(wing, 2f)
-                            lineTo(w - wing, 2f)
+                            lineTo(wing, pad)
+                            lineTo(w - wing, pad)
                             lineTo(w, h * 0.5f)
-                            lineTo(w - wing, h - 2f)
-                            lineTo(wing, h - 2f)
+                            lineTo(w - wing, h - pad)
+                            lineTo(wing, h - pad)
                             close()
                         }
                         drawPath(
                             plaque,
                             brush = Brush.verticalGradient(
-                                listOf(Color(0xFF1A222E), Color(0xFF0A0F18))
+                                listOf(Color(0xFF1A2536), Color(0xFF0A101B))
                             ),
                         )
-                        drawPath(plaque, color = BronzeBorderBright, style = Stroke(width = 1.6f))
+                        drawPath(plaque, color = BronzeBorderBright, style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Miter))
+                        drawDiamondGem(Offset(wing * 0.65f, h * 0.5f), 2.3.dp.toPx(), EchoCyan)
+                        drawDiamondGem(Offset(w - wing * 0.65f, h * 0.5f), 2.3.dp.toPx(), EchoCyan)
                     }
-                    .padding(horizontal = 24.dp, vertical = 5.dp),
+                    .padding(horizontal = 26.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -833,21 +834,21 @@ fun SettingsOverlay(
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(modifier = Modifier.size(18.dp)) {
-                        drawOpcoesIcon(OpcoesRowIcon.STAR, MoonIvory, drawGearInstead = true)
+                        drawOpcoesIcon(OpcoesRowIcon.STAR, ParchmentGold, drawGearInstead = true)
                     }
                 }
                 Text(
                     text = strings.settingsTitle,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
+                        fontSize = 15.5.sp,
                         letterSpacing = 2.6.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = Color(0xFFEAD4A8),
+                    color = ParchmentGold,
                 )
             }
 
-            // Top-Right Circular "X" Close Button protruding cleanly (48.dp touch target)
+            // Top-Right Gilded Circular "X" Close Medallion protruding cleanly (48.dp touch target)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -858,16 +859,32 @@ fun SettingsOverlay(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF0B111C))
-                        .border(1.5.dp, BronzeBorderBright, CircleShape),
+                    modifier = Modifier.size(40.dp),
                     contentAlignment = Alignment.Center,
                 ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                        val r = size.minDimension * 0.45f
+                        drawCircle(
+                            brush = Brush.radialGradient(listOf(Color(0xFF192434), Color(0xFF080D16))),
+                            radius = r,
+                            center = c,
+                        )
+                        drawCircle(BronzeBorderBright, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
+                        drawCircle(EchoCyan.copy(alpha = 0.25f), radius = r - 2.dp.toPx(), center = c, style = Stroke(width = 0.7.dp.toPx()))
+                        for (i in 0..3) {
+                            val rad = Math.toRadians(i * 90.0)
+                            drawDiamondGem(
+                                Offset(c.x + (cos(rad) * r).toFloat(), c.y + (sin(rad) * r).toFloat()),
+                                radius = 1.8.dp.toPx(),
+                                color = if (i == 0) EchoCyan else BronzeBorderBright,
+                            )
+                        }
+                    }
                     Canvas(modifier = Modifier.size(13.dp)) {
-                        drawLine(MoonIvory, Offset(0f, 0f), Offset(size.width, size.height), 2.5f, StrokeCap.Round)
-                        drawLine(MoonIvory, Offset(size.width, 0f), Offset(0f, size.height), 2.5f, StrokeCap.Round)
+                        val sw = 1.9.dp.toPx()
+                        drawLine(ParchmentGold, Offset(0f, 0f), Offset(size.width, size.height), sw, StrokeCap.Round)
+                        drawLine(ParchmentGold, Offset(size.width, 0f), Offset(0f, size.height), sw, StrokeCap.Round)
                     }
                 }
             }
@@ -979,13 +996,13 @@ private fun OpcoesSliderRow(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
             color = MoonIvory,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(122.dp),
+            modifier = Modifier.widthIn(min = 84.dp, max = 124.dp),
         )
-        // Custom glowing cyan track + circular/diamond cyan thumb matching 02_configuracoes_a7165353.png
+        // Custom dp-scaled glowing cyan track + circular/diamond cyan thumb matching 02_configuracoes_a7165353.png
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -1009,33 +1026,36 @@ private fun OpcoesSliderRow(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cy = size.height * 0.5f
-                val pad = 10f
+                val pad = 8.dp.toPx()
                 val trackW = (size.width - pad * 2f).coerceAtLeast(1f)
                 val thumbX = pad + trackW * fraction
+                val th = 5.dp.toPx()
+                val tr = 2.5.dp.toPx()
 
                 // Recessed dark track
                 drawRoundRect(
                     color = Color(0xFF040811),
-                    topLeft = Offset(pad, cy - 3.5f),
-                    size = Size(trackW, 7f),
-                    cornerRadius = CornerRadius(4f, 4f),
+                    topLeft = Offset(pad, cy - th * 0.5f),
+                    size = Size(trackW, th),
+                    cornerRadius = CornerRadius(tr, tr),
                 )
                 drawRoundRect(
-                    color = Color(0x40334966),
-                    topLeft = Offset(pad, cy - 3.5f),
-                    size = Size(trackW, 7f),
-                    cornerRadius = CornerRadius(4f, 4f),
-                    style = Stroke(width = 1f),
+                    color = BronzeBorder.copy(alpha = 0.45f),
+                    topLeft = Offset(pad, cy - th * 0.5f),
+                    size = Size(trackW, th),
+                    cornerRadius = CornerRadius(tr, tr),
+                    style = Stroke(width = 0.8.dp.toPx()),
                 )
 
                 // Active glowing cyan bar
                 val activeW = (thumbX - pad).coerceAtLeast(0f)
-                if (activeW > 1f) {
+                if (activeW > 1.dp.toPx()) {
+                    val glowH = 9.dp.toPx()
                     drawRoundRect(
-                        color = EchoCyan.copy(alpha = 0.25f),
-                        topLeft = Offset(pad, cy - 6f),
-                        size = Size(activeW, 12f),
-                        cornerRadius = CornerRadius(6f, 6f),
+                        color = EchoCyan.copy(alpha = 0.22f),
+                        topLeft = Offset(pad, cy - glowH * 0.5f),
+                        size = Size(activeW, glowH),
+                        cornerRadius = CornerRadius(glowH * 0.5f, glowH * 0.5f),
                     )
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
@@ -1043,31 +1063,26 @@ private fun OpcoesSliderRow(
                             startX = pad,
                             endX = thumbX,
                         ),
-                        topLeft = Offset(pad, cy - 3f),
-                        size = Size(activeW, 6f),
-                        cornerRadius = CornerRadius(3f, 3f),
+                        topLeft = Offset(pad, cy - th * 0.42f),
+                        size = Size(activeW, th * 0.84f),
+                        cornerRadius = CornerRadius(tr, tr),
                     )
                     drawLine(
-                        color = Color(0xBBE3FAFF),
-                        start = Offset(pad + 2f, cy),
+                        color = Color(0xCCE3FAFF),
+                        start = Offset(pad + 1.dp.toPx(), cy),
                         end = Offset(thumbX, cy),
-                        strokeWidth = 1.6f,
+                        strokeWidth = 1.1.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                 }
 
                 // Glowing cyan circular thumb with bright inner white 4-point diamond
-                drawCircle(EchoCyan.copy(alpha = 0.35f), radius = 15f, center = Offset(thumbX, cy))
-                drawCircle(Color(0xFF103F68), radius = 10f, center = Offset(thumbX, cy))
-                drawCircle(Color(0xFF69E7FF), radius = 10f, center = Offset(thumbX, cy), style = Stroke(width = 2.2f))
-                val diamond = Path().apply {
-                    moveTo(thumbX, cy - 5.5f)
-                    lineTo(thumbX + 5.5f, cy)
-                    lineTo(thumbX, cy + 5.5f)
-                    lineTo(thumbX - 5.5f, cy)
-                    close()
-                }
-                drawPath(diamond, color = Color.White)
+                val outerR = 11.dp.toPx()
+                val ringR = 7.2.dp.toPx()
+                drawCircle(EchoCyan.copy(alpha = 0.32f), radius = outerR, center = Offset(thumbX, cy))
+                drawCircle(Color(0xFF103F68), radius = ringR, center = Offset(thumbX, cy))
+                drawCircle(Color(0xFF69E7FF), radius = ringR, center = Offset(thumbX, cy), style = Stroke(width = 1.5.dp.toPx()))
+                drawDiamondGem(Offset(thumbX, cy), radius = 3.8.dp.toPx(), color = EchoCyan, coreColor = Color.White)
             }
         }
         Text(
@@ -1115,11 +1130,12 @@ private fun OpcoesToggleRow(
             overflow = TextOverflow.Ellipsis,
         )
 
-        // Glowing cyan pill switch with diamond thumb matching 02_configuracoes_a7165353.png
+        // Glowing dp-scaled cyan pill switch with diamond thumb matching 02_configuracoes_a7165353.png
         Canvas(modifier = Modifier.size(width = 48.dp, height = 24.dp)) {
             val w = size.width
             val h = size.height
             val r = h * 0.5f
+            val strokeW = 1.3.dp.toPx()
             drawRoundRect(
                 color = if (checked) Color(0xFF0A3A60) else Color(0xFF0B111B),
                 topLeft = Offset.Zero,
@@ -1127,29 +1143,27 @@ private fun OpcoesToggleRow(
                 cornerRadius = CornerRadius(r, r),
             )
             drawRoundRect(
-                color = if (checked) Color(0xFF45D2FF) else Color(0xFF3E4B5E),
-                topLeft = Offset(1f, 1f),
-                size = Size(w - 2f, h - 2f),
+                color = if (checked) Color(0xFF45D2FF) else BronzeBorder.copy(alpha = 0.55f),
+                topLeft = Offset(strokeW * 0.5f, strokeW * 0.5f),
+                size = Size(w - strokeW, h - strokeW),
                 cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = 1.6f),
+                style = Stroke(width = strokeW),
             )
             val thumbCenter = Offset(if (checked) w - r else r, r)
             if (checked) {
-                drawCircle(EchoCyan.copy(alpha = 0.35f), radius = r * 1.1f, center = thumbCenter)
+                drawCircle(EchoCyan.copy(alpha = 0.32f), radius = r * 1.1f, center = thumbCenter)
             }
             drawCircle(
                 color = if (checked) Color(0xFF4AE0FF) else Color(0xFF5D6B7E),
-                radius = r - 3f,
+                radius = r - 2.6.dp.toPx(),
                 center = thumbCenter,
             )
-            val d = Path().apply {
-                moveTo(thumbCenter.x, thumbCenter.y - 4.2f)
-                lineTo(thumbCenter.x + 4.2f, thumbCenter.y)
-                lineTo(thumbCenter.x, thumbCenter.y + 4.2f)
-                lineTo(thumbCenter.x - 4.2f, thumbCenter.y)
-                close()
-            }
-            drawPath(d, color = if (checked) Color.White else Color(0xFF9EB0C4))
+            drawDiamondGem(
+                center = thumbCenter,
+                radius = 3.2.dp.toPx(),
+                color = if (checked) EchoCyan else Color(0xFF7D90A6),
+                coreColor = if (checked) Color.White else Color(0xFFBAC8D8),
+            )
         }
 
         Spacer(modifier = Modifier.width(10.dp))
@@ -1218,35 +1232,58 @@ private fun OpcoesFooterButton(
                 .drawBehind {
                     val w = size.width
                     val h = size.height
-                    val tip = 12f
+                    val tip = h * 0.30f
+                    val inset = 2.4.dp.toPx()
                     val path = Path().apply {
-                        moveTo(0f, h * 0.5f)
-                        lineTo(tip, 0f)
-                        lineTo(w - tip, 0f)
-                        lineTo(w, h * 0.5f)
-                        lineTo(w - tip, h)
-                        lineTo(tip, h)
+                        moveTo(0.8.dp.toPx(), h * 0.5f)
+                        lineTo(tip, 0.8.dp.toPx())
+                        lineTo(w - tip, 0.8.dp.toPx())
+                        lineTo(w - 0.8.dp.toPx(), h * 0.5f)
+                        lineTo(w - tip, h - 0.8.dp.toPx())
+                        lineTo(tip, h - 0.8.dp.toPx())
+                        close()
+                    }
+                    val inner = Path().apply {
+                        moveTo(inset * 1.2f, h * 0.5f)
+                        lineTo(tip + inset * 0.4f, inset)
+                        lineTo(w - tip - inset * 0.4f, inset)
+                        lineTo(w - inset * 1.2f, h * 0.5f)
+                        lineTo(w - tip - inset * 0.4f, h - inset)
+                        lineTo(tip + inset * 0.4f, h - inset)
                         close()
                     }
                     drawPath(
                         path,
-                        brush = Brush.verticalGradient(listOf(Color(0xFF132236), Color(0xFF09111C))),
+                        brush = Brush.verticalGradient(
+                            if (isRestore) {
+                                listOf(Color(0xFF162232), Color(0xFF090F18))
+                            } else {
+                                listOf(Color(0xFF194B69), Color(0xFF0B2335))
+                            }
+                        ),
+                    )
+                    drawPath(
+                        inner,
+                        color = (if (isRestore) BronzeBorder else EchoCyan).copy(alpha = 0.28f),
+                        style = Stroke(width = 0.8.dp.toPx()),
                     )
                     drawPath(
                         path,
-                        color = BronzeBorderBright.copy(alpha = 0.85f),
-                        style = Stroke(width = 1.4f),
+                        color = if (isRestore) BronzeBorderBright else EchoCyan.copy(alpha = 0.90f),
+                        style = Stroke(width = 1.3.dp.toPx(), join = StrokeJoin.Miter),
                     )
+                    val studCol = if (isRestore) BronzeBorderBright else EchoCyan
+                    drawDiamondGem(Offset(tip * 0.65f, h * 0.5f), 2.0.dp.toPx(), studCol)
+                    drawDiamondGem(Offset(w - tip * 0.65f, h * 0.5f), 2.0.dp.toPx(), studCol)
                 }
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Canvas(modifier = Modifier.size(16.dp)) {
                 val w = size.width
                 val h = size.height
-                val cx = w * 0.5f
-                val cy = h * 0.5f
+                val sw = 1.6.dp.toPx()
                 if (isRestore) {
                     drawArc(
                         color = EchoCyan,
@@ -1255,11 +1292,10 @@ private fun OpcoesFooterButton(
                         useCenter = false,
                         topLeft = Offset(w * 0.14f, h * 0.14f),
                         size = Size(w * 0.72f, h * 0.72f),
-                        style = Stroke(width = 2.4f, cap = StrokeCap.Round),
+                        style = Stroke(width = sw, cap = StrokeCap.Round),
                     )
-                    drawCircle(EchoCyan, radius = 2.2f, center = Offset(w * 0.84f, h * 0.34f))
+                    drawCircle(EchoCyan, radius = 1.6.dp.toPx(), center = Offset(w * 0.84f, h * 0.34f))
                 } else {
-                    // Double checkmark matching "✓✓ Aplicar"
                     val c1 = Path().apply {
                         moveTo(w * 0.08f, h * 0.52f)
                         lineTo(w * 0.28f, h * 0.76f)
@@ -1270,17 +1306,18 @@ private fun OpcoesFooterButton(
                         lineTo(w * 0.62f, h * 0.76f)
                         lineTo(w * 0.94f, h * 0.24f)
                     }
-                    drawPath(c1, color = EchoCyan.copy(alpha = 0.55f), style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(c2, color = EchoCyan, style = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(c1, color = EchoCyan.copy(alpha = 0.55f), style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(c2, color = EchoCyan, style = Stroke(width = sw * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
-                    letterSpacing = 0.6.sp,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 12.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
                 ),
-                color = MoonIvory,
+                color = if (isRestore) ParchmentGold else MoonIvory,
             )
         }
     }
@@ -1293,25 +1330,40 @@ private fun SelectablePill(
     testTag: String? = null,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(6.dp),
-        color = if (selected) EchoCyanDeep else AbyssBlack.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, if (selected) EchoCyan else BronzeBorder.copy(alpha = 0.55f)),
+    Box(
         modifier = Modifier
             .height(48.dp)
+            .clickable(onClick = onClick)
             .let { if (testTag != null) it.testTag(testTag) else it },
+        contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(
+                    if (selected) {
+                        Brush.verticalGradient(listOf(Color(0xFF194E6E), Color(0xFF0A263A)))
+                    } else {
+                        Brush.verticalGradient(listOf(Color(0xCC131C2B), Color(0xCC090E16)))
+                    }
+                )
+                .border(
+                    width = if (selected) 1.3.dp else 1.0.dp,
+                    color = if (selected) EchoCyan else BronzeBorder.copy(alpha = 0.62f),
+                    shape = RoundedCornerShape(6.dp),
+                )
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 10.5.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    letterSpacing = 0.6.sp,
                 ),
-                color = if (selected) MoonIvory else AshGrey,
+                color = if (selected) ParchmentGold else AshGrey,
             )
         }
     }

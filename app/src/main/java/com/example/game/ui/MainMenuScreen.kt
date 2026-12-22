@@ -33,7 +33,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,6 +75,7 @@ import com.example.ui.theme.EchoCyan
 import com.example.ui.theme.EmberGold
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.MoonIvory
+import com.example.ui.theme.ParchmentGold
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -175,20 +179,28 @@ fun MainMenuScreen(
             val buttonWidth = (maxWidth * 0.34f).coerceIn(228.dp, 276.dp)
             val buttonSpacing = if (maxHeight < 420.dp) 0.dp else 4.dp
 
-            // Optional subtle progress badge in top-left corner when continuing a journey
+            // Optional subtle ornate progress badge in top-left corner when continuing a journey
             if (hasStartedSession && !progressSummary.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = GlassPanel,
-                    border = BorderStroke(1.dp, BronzeBorderBright.copy(alpha = 0.58f)),
+                    border = BorderStroke(1.2.dp, BronzeBorderBright.copy(alpha = 0.85f)),
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
-                    Text(
-                        text = progressSummary,
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontSize = 10.sp),
-                        color = EmberGold,
+                    Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Canvas(modifier = Modifier.size(8.dp)) {
+                            drawDiamondGem(Offset(size.width * 0.5f, size.height * 0.5f), 3.dp.toPx(), EchoCyan)
+                        }
+                        Text(
+                            text = progressSummary,
+                            style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.8.sp, fontSize = 10.sp),
+                            color = ParchmentGold,
+                        )
+                    }
                 }
             }
 
@@ -625,32 +637,37 @@ fun FoundationInfoModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AbyssBlack.copy(alpha = 0.78f))
-            .clickable(onClick = onDismiss),
+            .background(AbyssBlack.copy(alpha = 0.82f))
+            .clickable(onClick = onDismiss)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
         OrnamentalPanel(
             borderColor = BronzeBorderBright,
             accentGlow = EchoCyan,
             modifier = Modifier
-                .width(520.dp)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(0.92f)
                 .clickable(enabled = false, onClick = {}),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     text = codexStrings.creditsTitle,
-                    style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 3.sp),
+                    style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 2.8.sp),
                     color = EmberGold,
                 )
                 Text(
                     text = codexStrings.creditsSubtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 11.sp, letterSpacing = 1.6.sp),
                     color = EchoCyan,
                 )
-                RunicDivider(color = BronzeBorder, centerColor = EmberGold)
+                RunicDivider(color = BronzeBorderBright, centerColor = EmberGold)
                 Text(
                     text = codexStrings.creditsBody,
                     style = MaterialTheme.typography.bodyMedium,
@@ -664,7 +681,7 @@ fun FoundationInfoModal(
                 Text(
                     text = strings.modalControls,
                     style = MaterialTheme.typography.labelSmall,
-                    color = EmberGold.copy(alpha = 0.92f),
+                    color = ParchmentGold.copy(alpha = 0.94f),
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(

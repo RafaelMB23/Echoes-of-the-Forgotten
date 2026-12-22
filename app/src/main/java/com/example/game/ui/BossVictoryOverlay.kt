@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,19 +56,25 @@ fun BossVictoryOverlay(
                     colors = listOf(accent.copy(alpha = 0.22f), AbyssBlack.copy(alpha = 0.86f)),
                 )
             )
-            .clickable(enabled = true, onClick = {}),
+            .clickable(enabled = true, onClick = {})
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
         OrnamentalPanel(
-            borderColor = accent.copy(alpha = 0.9f),
+            borderColor = accent.copy(alpha = 0.92f),
             accentGlow = accent,
-            backgroundAlpha = 0.94f,
-            modifier = Modifier.width(440.dp),
+            gemColor = if (isBellkeeper) BelfryViolet else EchoCyan,
+            backgroundAlpha = 0.95f,
+            modifier = Modifier
+                .widthIn(max = 448.dp)
+                .fillMaxWidth(0.90f),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 26.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 28.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

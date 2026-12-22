@@ -85,6 +85,7 @@ import com.example.ui.theme.EchoCyanDeep
 import com.example.ui.theme.EmberGold
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.MoonIvory
+import com.example.ui.theme.ParchmentGold
 import com.example.ui.theme.VitalMint
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -119,12 +120,14 @@ fun SkillTreeTabContent(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xCC0D1628))
-            .border(1.2.dp, BronzeBorderBright.copy(alpha = 0.78f), RoundedCornerShape(8.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(0xE614233C), Color(0xE60A111F)))
+            )
+            .border(1.3.dp, BronzeBorderBright.copy(alpha = 0.88f), RoundedCornerShape(8.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SkillBranch.entries.forEach { branch ->
+        SkillBranch.entries.forEachIndexed { idx, branch ->
             val branchAccent = branchColor(branch)
             val isBranchSelected = selectedNode.branch == branch
             val iconKind = when (branch) {
@@ -132,15 +135,31 @@ fun SkillTreeTabContent(
                 SkillBranch.WRAITH -> EchoesIconKind.SKILL_WRAITH
                 SkillBranch.MEMORY_KEEPER -> EchoesIconKind.SKILL_MEMORY
             }
+            if (idx > 0) {
+                Canvas(
+                    modifier = Modifier
+                        .width(6.dp)
+                        .height(32.dp)
+                        .align(Alignment.CenterVertically),
+                ) {
+                    drawDiamondGem(Offset(size.width * 0.5f, size.height * 0.5f), 2.0.dp.toPx(), BronzeBorderBright)
+                }
+            }
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isBranchSelected) branchAccent.copy(alpha = 0.22f) else Color.Transparent)
+                    .background(
+                        if (isBranchSelected) {
+                            Brush.verticalGradient(listOf(branchAccent.copy(alpha = 0.28f), branchAccent.copy(alpha = 0.12f)))
+                        } else {
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                        }
+                    )
                     .border(
-                        if (isBranchSelected) 1.dp else 0.dp,
-                        if (isBranchSelected) branchAccent.copy(alpha = 0.85f) else Color.Transparent,
+                        if (isBranchSelected) 1.2.dp else 0.dp,
+                        if (isBranchSelected) branchAccent.copy(alpha = 0.90f) else Color.Transparent,
                         RoundedCornerShape(6.dp),
                     )
                     .clickable {
@@ -155,12 +174,12 @@ fun SkillTreeTabContent(
                     EchoesIcon(kind = iconKind, modifier = Modifier.size(16.dp), tint = branchAccent)
                     Text(
                         text = SkillTreeCatalog.branchName(branch, language),
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        style = MaterialTheme.typography.titleSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = if (isBranchSelected) FontWeight.Bold else FontWeight.Medium,
                             letterSpacing = 0.8.sp,
                         ),
-                        color = if (isBranchSelected) MoonIvory else CrackedBone,
+                        color = if (isBranchSelected) ParchmentGold else CrackedBone,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -217,22 +236,58 @@ fun SkillTreeTabContent(
             map
         }
 
-        // Draw luminous constellation lines & subtle starfield behind nodes
+        // Draw luminous constellation nebula haze, corner filigree & dp-scaled energy links
         Canvas(modifier = Modifier.fillMaxSize()) {
+            // Subtle colored branch nebula washes
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(EmberGold.copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(size.width * 0.19f, size.height * 0.5f),
+                    radius = size.height * 0.55f,
+                ),
+                radius = size.height * 0.55f,
+                center = Offset(size.width * 0.19f, size.height * 0.5f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(EchoCyan.copy(alpha = 0.14f), Color.Transparent),
+                    center = Offset(size.width * 0.50f, size.height * 0.5f),
+                    radius = size.height * 0.58f,
+                ),
+                radius = size.height * 0.58f,
+                center = Offset(size.width * 0.50f, size.height * 0.5f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(BelfryViolet.copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(size.width * 0.81f, size.height * 0.5f),
+                    radius = size.height * 0.55f,
+                ),
+                radius = size.height * 0.55f,
+                center = Offset(size.width * 0.81f, size.height * 0.5f),
+            )
+
             // Subtle constellation background star dots
-            for (i in 0..24) {
+            for (i in 0..28) {
                 val sx = ((i * 97) % 100) / 100f * size.width
                 val sy = ((i * 53) % 100) / 100f * size.height
-                drawCircle(MoonIvory.copy(alpha = 0.16f), radius = if (i % 4 == 0) 2f else 1.2f, center = Offset(sx, sy))
+                drawCircle(MoonIvory.copy(alpha = 0.18f), radius = (if (i % 4 == 0) 1.6f else 0.9f).dp.toPx(), center = Offset(sx, sy))
             }
+
+            // Corner cyan diamond studs
+            val off = 9.dp.toPx()
+            drawDiamondGem(Offset(off, off), 2.4.dp.toPx(), EchoCyan)
+            drawDiamondGem(Offset(size.width - off, off), 2.4.dp.toPx(), EchoCyan)
+            drawDiamondGem(Offset(off, size.height - off), 2.4.dp.toPx(), EchoCyan)
+            drawDiamondGem(Offset(size.width - off, size.height - off), 2.4.dp.toPx(), EchoCyan)
 
             // Cross-branch spine links between cluster centers
             val ySpine = size.height * 0.50f
             drawLine(
-                color = EchoCyan.copy(alpha = 0.26f),
+                color = EchoCyan.copy(alpha = 0.28f),
                 start = Offset(size.width * 0.19f, ySpine),
                 end = Offset(size.width * 0.81f, ySpine),
-                strokeWidth = 2.0f,
+                strokeWidth = 1.4.dp.toPx(),
             )
 
             // Intra-branch prerequisite lines
@@ -246,17 +301,17 @@ fun SkillTreeTabContent(
                 val p1 = Offset(fromPos.first * size.width, fromPos.second * size.height)
                 val p2 = Offset(toPos.first * size.width, toPos.second * size.height)
                 if (unlocked || prereqMet) {
-                    drawLine(accent.copy(alpha = 0.34f), p1, p2, strokeWidth = 7f, cap = StrokeCap.Round)
+                    drawLine(accent.copy(alpha = 0.34f), p1, p2, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
                 }
                 drawLine(
                     color = when {
                         unlocked -> accent
-                        prereqMet -> accent.copy(alpha = 0.72f)
+                        prereqMet -> accent.copy(alpha = 0.78f)
                         else -> AshGrey.copy(alpha = 0.28f)
                     },
                     start = p1,
                     end = p2,
-                    strokeWidth = if (unlocked) 3.0f else 1.8f,
+                    strokeWidth = (if (unlocked) 2.2f else 1.2f).dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
@@ -325,10 +380,12 @@ fun SkillTreeTabContent(
     val selPrereqMet = selectedNode.requiresId == null || selectedNode.requiresId in saveData.unlockedSkillIds
     val selAccent = branchColor(selectedNode.branch)
 
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xD90E1626),
-        border = BorderStroke(1.2.dp, selAccent.copy(alpha = 0.78f)),
+    OrnamentalPanel(
+        borderColor = selAccent.copy(alpha = 0.82f),
+        accentGlow = selAccent,
+        gemColor = selAccent,
+        cornerLength = 10.dp,
+        showCornerGems = false,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -346,11 +403,11 @@ fun SkillTreeTabContent(
                     Text(
                         text = selectedNode.name(language),
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                        color = MoonIvory,
+                        color = ParchmentGold,
                     )
                     Text(
                         text = "T${selectedNode.tier}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 10.sp),
                         color = selAccent,
                     )
                 }
@@ -364,31 +421,18 @@ fun SkillTreeTabContent(
             if (selUnlocked) {
                 Text(
                     text = codex.skillUnlocked,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = VitalMint,
                 )
             } else {
-                Box(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (selCanUnlock) EchoCyanDeep else AbyssBlack.copy(alpha = 0.55f))
-                        .border(1.dp, if (selCanUnlock) selAccent else AshGrey.copy(alpha = 0.30f), RoundedCornerShape(6.dp))
-                        .clickable(enabled = selCanUnlock) { onUnlockSkill(selectedNode.id) }
-                        .padding(horizontal = 14.dp)
-                        .testTag("unlock_skill_${selectedNode.id}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (selPrereqMet) "${codex.skillUnlock} (${selectedNode.cost})" else codex.skillLockedReq,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                        ),
-                        color = if (selCanUnlock) MoonIvory else AshGrey.copy(alpha = 0.55f),
-                    )
-                }
+                OrnamentalButton(
+                    text = if (selPrereqMet) "${codex.skillUnlock} (${selectedNode.cost})" else codex.skillLockedReq,
+                    onClick = { onUnlockSkill(selectedNode.id) },
+                    enabled = selCanUnlock,
+                    variant = if (selCanUnlock) OrnamentalButtonVariant.PRIMARY else OrnamentalButtonVariant.SECONDARY,
+                    height = 48.dp,
+                    testTag = "unlock_skill_${selectedNode.id}",
+                )
             }
         }
     }
@@ -402,9 +446,10 @@ fun SkillTreeTabContent(
     ) {
         Text(
             text = codex.skillsAvailable(availablePoints),
-            style = MaterialTheme.typography.labelLarge.copy(
-                letterSpacing = 1.4.sp,
+            style = MaterialTheme.typography.titleSmall.copy(
+                letterSpacing = 1.6.sp,
                 fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
             ),
             color = if (availablePoints > 0) EmberGold else CrackedBone,
         )
@@ -481,13 +526,12 @@ private fun BestiaryCard(
         else -> BronzeBorderBright
     }
 
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (revealed) GlassPanel else AbyssBlack.copy(alpha = 0.62f),
-        border = BorderStroke(
-            if (entry.isBoss && revealed) 1.3.dp else 1.dp,
-            if (revealed) accent.copy(alpha = 0.72f) else AshGrey.copy(alpha = 0.25f),
-        ),
+    OrnamentalPanel(
+        borderColor = if (revealed) accent.copy(alpha = 0.82f) else BronzeBorder.copy(alpha = 0.32f),
+        accentGlow = if (revealed) accent else null,
+        gemColor = accent,
+        cornerLength = 10.dp,
+        showCornerGems = entry.isBoss && revealed,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("bestiary_entry_${entry.id}"),
@@ -545,7 +589,7 @@ private fun BestiaryCard(
                     Text(
                         text = if (revealed) entry.name(language) else codex.bestiaryUnseen,
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                        color = if (revealed) MoonIvory else AshGrey,
+                        color = if (revealed) ParchmentGold else AshGrey,
                     )
                     Text(
                         text = if (revealed) entry.threat(language) else "???",

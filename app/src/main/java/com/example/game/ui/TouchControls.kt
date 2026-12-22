@@ -203,10 +203,10 @@ fun TouchControlsOverlay(
                         .clip(RoundedCornerShape(24.dp))
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(Color(0xE60B1422), Color(0xE6142A44)),
+                                colors = listOf(Color(0xEE0B1422), Color(0xEE16304E)),
                             )
                         )
-                        .border(1.4.dp, BronzeBorderBright, RoundedCornerShape(24.dp))
+                        .border(1.5.dp, BronzeBorderBright, RoundedCornerShape(24.dp))
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
@@ -218,7 +218,7 @@ fun TouchControlsOverlay(
                                 } while (event.changes.any { it.pressed })
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                         .testTag("interact_button"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -228,7 +228,7 @@ fun TouchControlsOverlay(
                             .size(30.dp)
                             .clip(CircleShape)
                             .background(Color(0xFF0E1D33))
-                            .border(1.2.dp, BronzeBorderBright, CircleShape),
+                            .border(1.3.dp, EchoCyan.copy(alpha = 0.85f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
@@ -242,8 +242,11 @@ fun TouchControlsOverlay(
                     }
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MoonIvory,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(1.0f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        ),
+                        color = com.example.ui.theme.ParchmentGold,
                     )
                 }
             }
@@ -404,34 +407,44 @@ private fun VirtualJoystick(
                 radius = outerR,
                 center = c,
             )
-            // Single refined bronze bezel ring
+            // Single refined antique-bronze bezel ring + cardinal diamond studs
             drawCircle(
-                color = if (active) EchoCyan.copy(alpha = 0.85f) else BronzeBorderBright.copy(alpha = 0.72f),
+                color = if (active) EchoCyan.copy(alpha = 0.90f) else BronzeBorderBright.copy(alpha = 0.85f),
                 radius = outerR,
                 center = c,
-                style = Stroke(width = 2.2f),
+                style = Stroke(width = 1.9.dp.toPx()),
             )
             drawCircle(
-                color = BronzeBorder.copy(alpha = 0.35f),
+                color = BronzeBorder.copy(alpha = 0.42f),
                 radius = outerR * 0.88f,
                 center = c,
-                style = Stroke(width = 1.1f),
+                style = Stroke(width = 0.9.dp.toPx()),
             )
+            for (i in 0..3) {
+                val rad = Math.toRadians(i * 90.0)
+                drawDiamondGem(
+                    center = Offset(c.x + (cos(rad) * outerR).toFloat(), c.y + (sin(rad) * outerR).toFloat()),
+                    radius = 2.6.dp.toPx(),
+                    color = if (active) EchoCyan else BronzeBorderBright,
+                )
+            }
 
             // 4 subtle cardinal directional chevrons
             val chevR = outerR * 0.72f
+            val chevW = 4.2.dp.toPx()
+            val chevH = 3.2.dp.toPx()
             for (i in 0..3) {
                 val deg = i * 90f
                 rotate(degrees = deg, pivot = c) {
                     val path = Path().apply {
-                        moveTo(c.x - 5.5f, c.y - chevR + 4.5f)
-                        lineTo(c.x, c.y - chevR - 1.5f)
-                        lineTo(c.x + 5.5f, c.y - chevR + 4.5f)
+                        moveTo(c.x - chevW, c.y - chevR + chevH)
+                        lineTo(c.x, c.y - chevR - chevH * 0.4f)
+                        lineTo(c.x + chevW, c.y - chevR + chevH)
                     }
                     drawPath(
                         path,
-                        color = if (active) EchoCyan.copy(alpha = 0.75f) else Color(0xFF7B93AC).copy(alpha = 0.55f),
-                        style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                        color = if (active) EchoCyan.copy(alpha = 0.85f) else Color(0xFF8AA8C7).copy(alpha = 0.65f),
+                        style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
                 }
             }
@@ -440,16 +453,16 @@ private fun VirtualJoystick(
             val knobCenter = c + knobOffset
             val knobR = outerR * 0.42f
             drawCircle(
-                color = AbyssBlack.copy(alpha = 0.62f),
-                radius = knobR + 3f,
-                center = Offset(knobCenter.x, knobCenter.y + 3f),
+                color = AbyssBlack.copy(alpha = 0.65f),
+                radius = knobR + 2.5.dp.toPx(),
+                center = Offset(knobCenter.x, knobCenter.y + 2.dp.toPx()),
             )
             if (active) {
                 drawCircle(
-                    color = EchoCyan.copy(alpha = 0.42f),
-                    radius = knobR + 4.5f,
+                    color = EchoCyan.copy(alpha = 0.48f),
+                    radius = knobR + 3.5.dp.toPx(),
                     center = knobCenter,
-                    style = Stroke(width = 2.4f),
+                    style = Stroke(width = 2.dp.toPx()),
                 )
             }
         }
@@ -543,39 +556,47 @@ private fun ActionMedallion(
             )
         }
 
-        // Single crisp antique-bronze outer bezel + cardinal diamond rivets (zero double-ring overlap!)
+        // Single crisp dp-scaled antique-bronze outer bezel + cyan ready aura + cardinal diamond gems
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
             val r = this.size.minDimension * 0.45f
 
             if (pressed) {
                 drawCircle(
-                    color = EchoCyan.copy(alpha = 0.45f),
-                    radius = r + 3.5f,
+                    color = EchoCyan.copy(alpha = 0.52f),
+                    radius = r + 3.dp.toPx(),
                     center = c,
-                    style = Stroke(width = 3.2f),
+                    style = Stroke(width = 2.6.dp.toPx()),
+                )
+            } else if (prominent && ready) {
+                drawCircle(
+                    color = EchoCyan.copy(alpha = 0.22f),
+                    radius = r + 2.dp.toPx(),
+                    center = c,
+                    style = Stroke(width = 1.8.dp.toPx()),
                 )
             }
             drawCircle(
                 color = rimColor,
                 radius = r,
                 center = c,
-                style = Stroke(width = if (pressed) 2.8f else if (prominent) 2.5f else 2.0f),
+                style = Stroke(width = (if (pressed) 2.2f else if (prominent) 1.9f else 1.5f).dp.toPx()),
             )
-            // Small cardinal antique-bronze diamond rivets matching reference medallions
-            val rivetR = if (prominent) 3.4f else 2.6f
+            // Small cardinal antique-bronze / cyan diamond gems matching reference medallions
+            val rivetR = (if (prominent) 2.6f else 2.0f).dp.toPx()
             for (i in 0..3) {
                 val rad = Math.toRadians(i * 90.0)
                 val rx = c.x + (cos(rad) * r).toFloat()
                 val ry = c.y + (sin(rad) * r).toFloat()
-                val d = Path().apply {
-                    moveTo(rx, ry - rivetR)
-                    lineTo(rx + rivetR, ry)
-                    lineTo(rx, ry + rivetR)
-                    lineTo(rx - rivetR, ry)
-                    close()
-                }
-                drawPath(d, color = if (pressed) EchoCyan else rimColor)
+                drawDiamondGem(
+                    center = Offset(rx, ry),
+                    radius = rivetR,
+                    color = when {
+                        pressed -> EchoCyan
+                        i == 0 && prominent && ready -> EchoCyan
+                        else -> rimColor
+                    },
+                )
             }
         }
     }

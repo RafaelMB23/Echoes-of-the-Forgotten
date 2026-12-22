@@ -21,15 +21,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +94,7 @@ import com.example.ui.theme.EchoCyanDeep
 import com.example.ui.theme.EmberGold
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.MoonIvory
+import com.example.ui.theme.ParchmentGold
 import com.example.ui.theme.VitalMint
 import kotlin.math.sin
 
@@ -167,7 +171,9 @@ fun CodexOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(AbyssBlack.copy(alpha = 0.86f))
-            .clickable(enabled = true, onClick = {}),
+            .clickable(enabled = true, onClick = {})
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         OrnamentalPanel(
@@ -175,9 +181,9 @@ fun CodexOverlay(
             accentGlow = EchoCyan,
             backgroundAlpha = 0.96f,
             modifier = Modifier
-                .widthIn(min = 520.dp, max = 820.dp)
-                .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.90f),
+                .widthIn(max = 840.dp)
+                .fillMaxWidth(0.96f)
+                .fillMaxHeight(0.94f),
         ) {
             Column(
                 modifier = Modifier
@@ -196,14 +202,16 @@ fun CodexOverlay(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.radialGradient(
                                         colors = listOf(Color(0xFF17263A), AbyssBlack),
                                     )
                                 )
-                                .border(1.8.dp, BronzeBorderBright, CircleShape),
+                                .border(1.8.dp, BronzeBorderBright, CircleShape)
+                                .padding(2.dp)
+                                .border(0.8.dp, EchoCyan.copy(alpha = 0.55f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
@@ -221,8 +229,9 @@ fun CodexOverlay(
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontSize = 18.sp,
                                     letterSpacing = 2.6.sp,
+                                    fontWeight = FontWeight.Bold,
                                 ),
-                                color = MoonIvory,
+                                color = ParchmentGold,
                             )
                             Text(
                                 text = "${saveData.collectedMemoryIds.size}/${GameCatalog.memories.size} ${codex.tabMemories} · ${codex.skillsAvailable(availableSkillPoints)}",
@@ -243,7 +252,7 @@ fun CodexOverlay(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 6-Tab Navigation Strip
+                // 6-Tab Navigation Strip (antique-bronze gothic bevels + serif labels)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -263,10 +272,16 @@ fun CodexOverlay(
                             modifier = Modifier
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(if (isSelected) EchoCyanDeep.copy(alpha = 0.85f) else AbyssBlack.copy(alpha = 0.56f))
+                                .background(
+                                    if (isSelected) {
+                                        Brush.verticalGradient(listOf(Color(0xE6184C6E), Color(0xE60B2638)))
+                                    } else {
+                                        Brush.verticalGradient(listOf(Color(0xCC121B28), Color(0xCC080D15)))
+                                    }
+                                )
                                 .border(
-                                    if (isSelected) 1.3.dp else 0.9.dp,
-                                    if (isSelected) EchoCyan else if (tabDef.badge > 0) EmberGold else BronzeBorder.copy(alpha = 0.65f),
+                                    if (isSelected) 1.5.dp else 1.0.dp,
+                                    if (isSelected) EchoCyan else if (tabDef.badge > 0) EmberGold else BronzeBorderBright.copy(alpha = 0.62f),
                                     RoundedCornerShape(7.dp),
                                 )
                                 .clickable { onSelectTab(tabDef.tab) }
@@ -285,9 +300,10 @@ fun CodexOverlay(
                                 )
                                 Text(
                                     text = tabDef.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontSize = 11.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        letterSpacing = 0.8.sp,
+                                        letterSpacing = 0.9.sp,
                                     ),
                                     color = if (isSelected) MoonIvory else CrackedBone,
                                     maxLines = 1,
@@ -506,12 +522,12 @@ private fun EquipmentAndStatusTab(
                 ) {
                     Text(
                         text = "${codex.statHp} $maxHp",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
                         color = VitalMint,
                     )
                     Text(
                         text = "${codex.statDamage} $damagePct%",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
                         color = EmberGold,
                     )
                 }
@@ -524,13 +540,13 @@ private fun EquipmentAndStatusTab(
                 ) {
                     Text(
                         text = "${codex.statDefense} $defensePct%",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
                         color = EchoCyan,
                     )
                     Text(
                         text = "$bossesDefeated/2",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
-                        color = CrackedBone,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold),
+                        color = ParchmentGold,
                     )
                 }
             }
@@ -560,10 +576,12 @@ private fun EquipmentAndStatusTab(
                 GridEntryKind.ITEM -> if (selected.qty > 0) "${strings.invUse} (×${selected.qty})" else "×0"
             }
 
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xD90E1624),
-                border = BorderStroke(1.3.dp, selected.accent.copy(alpha = if (selected.unlocked) 0.8f else 0.35f)),
+            OrnamentalPanel(
+                borderColor = if (selected.unlocked) selected.accent.copy(alpha = 0.85f) else BronzeBorder.copy(alpha = 0.5f),
+                accentGlow = if (selected.unlocked) selected.accent else null,
+                gemColor = if (selected.unlocked) selected.accent else BronzeBorder,
+                cornerLength = 10.dp,
+                showCornerGems = false,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -578,8 +596,8 @@ private fun EquipmentAndStatusTab(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(AbyssBlack.copy(alpha = 0.85f))
-                                .border(1.dp, selected.accent.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                                .background(AbyssBlack.copy(alpha = 0.88f))
+                                .border(1.2.dp, if (selected.unlocked) selected.accent.copy(alpha = 0.85f) else BronzeBorder.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -596,7 +614,7 @@ private fun EquipmentAndStatusTab(
                             Text(
                                 text = titleText,
                                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                                color = if (selected.unlocked) MoonIvory else AshGrey,
+                                color = if (selected.unlocked) ParchmentGold else AshGrey,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -615,80 +633,61 @@ private fun EquipmentAndStatusTab(
                         GridEntryKind.RELIC -> selected.unlocked
                         GridEntryKind.ITEM -> selected.qty > 0
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(
-                                when {
-                                    selected.equipped -> selected.accent.copy(alpha = 0.25f)
-                                    canAct -> EchoCyanDeep.copy(alpha = 0.82f)
-                                    else -> AbyssBlack.copy(alpha = 0.5f)
-                                }
-                            )
-                            .border(
-                                1.dp,
-                                when {
-                                    selected.equipped -> EmberGold
-                                    canAct -> EchoCyan
-                                    else -> BronzeBorder.copy(alpha = 0.35f)
-                                },
-                                RoundedCornerShape(6.dp),
-                            )
-                            .clickable(enabled = canAct) {
-                                when (selected.kind) {
-                                    GridEntryKind.WEAPON -> onEquipWeapon(selected.id)
-                                    GridEntryKind.RELIC -> onToggleRelic(selected.id)
-                                    GridEntryKind.ITEM -> onUseItem(selected.id)
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp,
-                            ),
-                            color = if (selected.equipped) EmberGold else if (canAct) MoonIvory else AshGrey,
-                        )
-                    }
+                    OrnamentalButton(
+                        text = actionLabel,
+                        onClick = {
+                            when (selected.kind) {
+                                GridEntryKind.WEAPON -> onEquipWeapon(selected.id)
+                                GridEntryKind.RELIC -> onToggleRelic(selected.id)
+                                GridEntryKind.ITEM -> onUseItem(selected.id)
+                            }
+                        },
+                        enabled = canAct,
+                        variant = when {
+                            selected.equipped -> OrnamentalButtonVariant.GOLD
+                            canAct -> OrnamentalButtonVariant.PRIMARY
+                            else -> OrnamentalButtonVariant.SECONDARY
+                        },
+                        height = 48.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
 
-        // RIGHT COLUMN: 5-Column x 3-Row Bronze-Framed Icon Grid (Sheet 1 INVENTÁRIO)
-        Column(
-            modifier = Modifier
-                .weight(0.55f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xA60B111B))
-                .border(1.2.dp, BronzeBorder.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        // RIGHT COLUMN: 5-Column x 3-Row Antique-Bronze Framed Icon Grid (Sheet 1 INVENTÁRIO)
+        OrnamentalPanel(
+            borderColor = BronzeBorderBright.copy(alpha = 0.82f),
+            accentGlow = EchoCyan,
+            cornerLength = 12.dp,
+            showCornerGems = true,
+            modifier = Modifier.weight(0.55f),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = "${strings.invWeapons} · ${strings.invRelics}",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp, fontSize = 10.sp),
-                    color = EmberGold,
-                )
-                Text(
-                    text = "${saveData.equippedRelicIds.size}/${GameCatalog.MAX_EQUIPPED_RELICS}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = EchoCyan,
-                )
-            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${strings.invWeapons} · ${strings.invRelics}",
+                        style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 1.4.sp, fontSize = 10.5.sp),
+                        color = ParchmentGold,
+                    )
+                    Text(
+                        text = "${saveData.equippedRelicIds.size}/${GameCatalog.MAX_EQUIPPED_RELICS}",
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 10.5.sp),
+                        color = EchoCyan,
+                    )
+                }
 
-            // 5 columns x 3 rows (15 slots) matching Sheet 1 INVENTÁRIO grid
-            val cols = 5
-            val totalSlots = maxOf(15, ((gridEntries.size + cols - 1) / cols) * cols)
-            val rows = totalSlots / cols
+                // 5 columns x 3 rows (15 slots) matching Sheet 1 INVENTÁRIO grid
+                val cols = 5
+                val totalSlots = maxOf(15, ((gridEntries.size + cols - 1) / cols) * cols)
+                val rows = totalSlots / cols
             for (r in 0 until rows) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -769,6 +768,7 @@ private fun EquipmentAndStatusTab(
                 }
             }
         }
+        }
     }
 }
 
@@ -806,65 +806,68 @@ private fun CodexMemoriesTab(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Featured floating sapphire crystal panel (Sheet 1 "COLEÇÃO")
-        Column(
-            modifier = Modifier
-                .width(178.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF0F203D), AbyssBlack),
-                    )
-                )
-                .border(1.3.dp, if (hasMemory) EchoCyan else BronzeBorder, RoundedCornerShape(10.dp))
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        OrnamentalPanel(
+            borderColor = if (hasMemory) EchoCyan else BronzeBorderBright,
+            accentGlow = if (hasMemory) EchoCyan else null,
+            gemColor = if (hasMemory) EchoCyan else EmberGold,
+            cornerLength = 12.dp,
+            modifier = Modifier.width(184.dp),
         ) {
-            Box(
-                modifier = Modifier.size(96.dp),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
-                    val glowAlpha = 0.28f + 0.16f * sin(pulse * 1.4f)
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(EchoCyan.copy(alpha = glowAlpha), Color(0x221E6BFF), Color.Transparent),
-                            center = Offset(cx, cy),
+                Box(
+                    modifier = Modifier.size(96.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cx = size.width * 0.5f
+                        val cy = size.height * 0.5f
+                        val glowAlpha = 0.28f + 0.16f * sin(pulse * 1.4f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(EchoCyan.copy(alpha = glowAlpha), Color(0x221E6BFF), Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = size.minDimension * 0.50f,
+                            ),
                             radius = size.minDimension * 0.50f,
-                        ),
-                        radius = size.minDimension * 0.50f,
-                        center = Offset(cx, cy),
+                            center = Offset(cx, cy),
+                        )
+                    }
+                    Image(
+                        painter = painterResource(R.drawable.spr_collection_crystal),
+                        contentDescription = strings.invShiftReady,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(86.dp)
+                            .alpha(if (hasMemory) 1f else 0.45f),
                     )
                 }
-                Image(
-                    painter = painterResource(R.drawable.spr_collection_crystal),
-                    contentDescription = strings.invShiftReady,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(86.dp)
-                        .alpha(if (hasMemory) 1f else 0.45f),
+                Text(
+                    text = if (language == AppLanguage.PT_BR) "Fragmentos: $foundCount / $totalCount" else "Shards: $foundCount / $totalCount",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                    ),
+                    color = if (hasMemory) ParchmentGold else AshGrey,
                 )
             }
-            Text(
-                text = if (language == AppLanguage.PT_BR) "Fragmentos: $foundCount / $totalCount" else "Shards: $foundCount / $totalCount",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 1.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = if (hasMemory) EchoCyan else AshGrey,
-            )
         }
 
         // Reality Shift activation card
-        Surface(
-            onClick = { if (hasMemory && !memoryShiftActive) onTriggerRealityShift() },
-            shape = RoundedCornerShape(10.dp),
-            color = if (memoryShiftActive) EchoCyanDeep else AbyssBlack.copy(alpha = 0.68f),
-            border = BorderStroke(1.2.dp, if (hasMemory) EchoCyan else BronzeBorder.copy(alpha = 0.45f)),
+        OrnamentalPanel(
+            borderColor = if (memoryShiftActive) EmberGold else if (hasMemory) EchoCyan else BronzeBorder.copy(alpha = 0.5f),
+            accentGlow = if (hasMemory) EchoCyan else null,
+            gemColor = if (memoryShiftActive) EmberGold else EchoCyan,
+            cornerLength = 12.dp,
             modifier = Modifier
                 .weight(1f)
+                .clickable(enabled = hasMemory && !memoryShiftActive) { onTriggerRealityShift() }
                 .testTag("trigger_reality_shift_button"),
         ) {
             Column(
@@ -873,8 +876,8 @@ private fun CodexMemoriesTab(
             ) {
                 Text(
                     text = if (memoryShiftActive) strings.invShiftActive else strings.invShiftReady,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (hasMemory) EchoCyan else AshGrey,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (hasMemory) ParchmentGold else AshGrey,
                 )
                 Text(
                     text = if (hasMemory) strings.invShiftActiveDesc else strings.invShiftLockedDesc,
@@ -887,7 +890,7 @@ private fun CodexMemoriesTab(
                         hasMemory -> strings.invActivate
                         else -> "0/$totalCount"
                     },
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
                     color = if (memoryShiftActive) EmberGold else EchoCyan,
                 )
             }
@@ -896,10 +899,12 @@ private fun CodexMemoriesTab(
 
     GameCatalog.memories.forEach { mem ->
         val found = mem.id in saveData.collectedMemoryIds
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = GlassPanel.copy(alpha = 0.78f),
-            border = BorderStroke(1.dp, if (found) EchoCyan.copy(alpha = 0.68f) else BronzeBorder.copy(alpha = 0.35f)),
+        OrnamentalPanel(
+            borderColor = if (found) BronzeBorderBright else BronzeBorder.copy(alpha = 0.35f),
+            accentGlow = if (found) EchoCyan else null,
+            gemColor = if (found) EchoCyan else BronzeBorder,
+            cornerLength = 10.dp,
+            showCornerGems = false,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -919,12 +924,12 @@ private fun CodexMemoriesTab(
                     ) {
                         Text(
                             text = if (found) GameCatalog.memoryTitle(mem.id, language) else strings.invMemoryUnknown,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                            color = if (found) MoonIvory else AshGrey,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                            color = if (found) ParchmentGold else AshGrey,
                         )
                         Text(
                             text = GameCatalog.memoryZone(mem.id, language),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 10.sp),
                             color = if (found) EchoCyan else AshGrey,
                         )
                     }
@@ -949,31 +954,43 @@ private fun CodexInventoryTab(
     GameCatalog.items.forEach { item ->
         val qty = saveData.inventoryCounts[item.id] ?: 0
         val iconRes = if (item.id == "item_echo_vial") R.drawable.ic_inv_slot_05 else R.drawable.ic_inv_slot_04
-        Surface(
-            onClick = { if (item.consumable && qty > 0) onUseItem(item.id) },
-            shape = RoundedCornerShape(10.dp),
-            color = GlassPanel.copy(alpha = 0.78f),
-            border = BorderStroke(1.dp, if (qty > 0 && item.consumable) VitalMint else BronzeBorder.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth(),
+        OrnamentalPanel(
+            borderColor = if (qty > 0 && item.consumable) BronzeBorderBright else BronzeBorder.copy(alpha = 0.45f),
+            accentGlow = if (qty > 0 && item.consumable) VitalMint else null,
+            gemColor = if (qty > 0) VitalMint else BronzeBorder,
+            cornerLength = 10.dp,
+            showCornerGems = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = item.consumable && qty > 0) { onUseItem(item.id) },
         ) {
             Row(
                 modifier = Modifier.padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    painter = painterResource(iconRes),
-                    contentDescription = GameCatalog.itemName(item.id, language),
-                    contentScale = ContentScale.Fit,
+                Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .alpha(if (qty > 0) 1f else 0.35f),
-                )
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(AbyssBlack.copy(alpha = 0.8f))
+                        .border(1.dp, if (qty > 0) BronzeBorderBright else BronzeBorder.copy(alpha = 0.35f), RoundedCornerShape(7.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(iconRes),
+                        contentDescription = GameCatalog.itemName(item.id, language),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .alpha(if (qty > 0) 1f else 0.35f),
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "${GameCatalog.itemName(item.id, language)}  ×$qty",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                        color = if (qty > 0) MoonIvory else AshGrey,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                        color = if (qty > 0) ParchmentGold else AshGrey,
                     )
                     Text(
                         text = GameCatalog.itemDesc(item.id, language),
@@ -985,7 +1002,7 @@ private fun CodexInventoryTab(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = strings.invUse,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                         color = VitalMint,
                     )
                 }

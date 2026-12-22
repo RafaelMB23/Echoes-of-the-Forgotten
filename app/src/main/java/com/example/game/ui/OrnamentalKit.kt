@@ -76,16 +76,18 @@ enum class OrnamentalButtonVariant {
 }
 
 /**
- * Handcrafted dark fantasy panel with slate gradient depth, thin inner bronze frame,
- * and engraved corner filigree diamonds.
+ * Handcrafted dark fantasy panel with midnight-blue radial depth, dp-scaled antique-bronze
+ * double bevel, engraved corner brackets, and luminous cyan diamond gems.
  */
 @Composable
 fun OrnamentalPanel(
     modifier: Modifier = Modifier,
-    borderColor: Color = BronzeBorder,
-    accentGlow: Color? = null,
-    backgroundAlpha: Float = 0.92f,
-    cornerLength: Dp = 14.dp,
+    borderColor: Color = BronzeBorderBright,
+    accentGlow: Color? = EchoCyan,
+    backgroundAlpha: Float = 0.94f,
+    cornerLength: Dp = 15.dp,
+    gemColor: Color = EchoCyan,
+    showCornerGems: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -97,65 +99,99 @@ fun OrnamentalPanel(
                     colors = listOf(
                         GlassPanelElevated.copy(alpha = backgroundAlpha),
                         GlassPanel.copy(alpha = backgroundAlpha),
-                        AbyssBlack.copy(alpha = backgroundAlpha.coerceAtMost(0.95f)),
+                        AbyssBlack.copy(alpha = backgroundAlpha.coerceAtMost(0.96f)),
                     )
                 )
             )
             .drawBehind {
-                val strokePx = 1.4f
-                val inset = 5f
+                val outerStroke = 1.4.dp.toPx()
+                val innerStroke = 0.9.dp.toPx()
+                val bracketStroke = 2.0.dp.toPx()
+                val inset = 4.5.dp.toPx()
                 val corner = cornerLength.toPx()
+                val rOuter = 10.dp.toPx()
+                val rInner = 7.dp.toPx()
+                val pad = 1.dp.toPx()
+                val w = size.width
+                val h = size.height
 
                 if (accentGlow != null) {
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(accentGlow.copy(alpha = 0.14f), Color.Transparent),
-                            center = Offset(size.width * 0.5f, 0f),
-                            radius = size.width * 0.65f,
+                            center = Offset(w * 0.5f, h * 0.08f),
+                            radius = maxOf(w, h) * 0.72f,
                         )
                     )
                 }
 
-                // Subtle outer & inner border
+                // Antique bronze outer double frame
                 drawRoundRect(
-                    color = borderColor,
-                    topLeft = Offset(1f, 1f),
-                    size = Size(size.width - 2f, size.height - 2f),
-                    cornerRadius = CornerRadius(10f, 10f),
-                    style = Stroke(width = strokePx),
+                    color = borderColor.copy(alpha = 0.90f),
+                    topLeft = Offset(pad, pad),
+                    size = Size(w - pad * 2f, h - pad * 2f),
+                    cornerRadius = CornerRadius(rOuter, rOuter),
+                    style = Stroke(width = outerStroke),
                 )
                 drawRoundRect(
-                    color = borderColor.copy(alpha = 0.25f),
+                    color = borderColor.copy(alpha = 0.28f),
                     topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                    cornerRadius = CornerRadius(7f, 7f),
-                    style = Stroke(width = 1f),
+                    size = Size(w - inset * 2f, h - inset * 2f),
+                    cornerRadius = CornerRadius(rInner, rInner),
+                    style = Stroke(width = innerStroke),
                 )
 
-                // Engraved corner filigree ticks
-                val fCol = borderColor.copy(alpha = 0.85f)
-                val sw = 2.0f
-                val w = size.width
-                val h = size.height
-                // Top-left
-                drawLine(fCol, Offset(2f, 2f + corner), Offset(2f, 2f), sw)
-                drawLine(fCol, Offset(2f, 2f), Offset(2f + corner, 2f), sw)
-                // Top-right
-                drawLine(fCol, Offset(w - 2f - corner, 2f), Offset(w - 2f, 2f), sw)
-                drawLine(fCol, Offset(w - 2f, 2f), Offset(w - 2f, 2f + corner), sw)
-                // Bottom-left
-                drawLine(fCol, Offset(2f, h - 2f - corner), Offset(2f, h - 2f), sw)
-                drawLine(fCol, Offset(2f, h - 2f), Offset(2f + corner, h - 2f), sw)
-                // Bottom-right
-                drawLine(fCol, Offset(w - 2f - corner, h - 2f), Offset(w - 2f, h - 2f), sw)
-                drawLine(fCol, Offset(w - 2f, h - 2f), Offset(w - 2f, h - 2f - corner), sw)
+                // Engraved corner filigree brackets
+                val fCol = borderColor.copy(alpha = 0.95f)
+                val cp = 1.8.dp.toPx()
+                drawLine(fCol, Offset(cp, cp + corner), Offset(cp, cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(cp, cp), Offset(cp + corner, cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(w - cp - corner, cp), Offset(w - cp, cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(w - cp, cp), Offset(w - cp, cp + corner), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(cp, h - cp - corner), Offset(cp, h - cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(cp, h - cp), Offset(cp + corner, h - cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(w - cp - corner, h - cp), Offset(w - cp, h - cp), bracketStroke, StrokeCap.Round)
+                drawLine(fCol, Offset(w - cp, h - cp), Offset(w - cp, h - cp - corner), bracketStroke, StrokeCap.Round)
+
+                if (showCornerGems && w > 80.dp.toPx() && h > 56.dp.toPx()) {
+                    val gemOff = 7.5.dp.toPx()
+                    val gemR = 2.6.dp.toPx()
+                    val corners = listOf(
+                        Offset(gemOff, gemOff),
+                        Offset(w - gemOff, gemOff),
+                        Offset(gemOff, h - gemOff),
+                        Offset(w - gemOff, h - gemOff),
+                    )
+                    corners.forEach { c ->
+                        drawDiamondGem(c, gemR, gemColor)
+                    }
+                }
             },
         content = content,
     )
 }
 
+internal fun DrawScope.drawDiamondGem(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    coreColor: Color = MoonIvory,
+) {
+    val diamond = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + radius * 0.85f, center.y)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - radius * 0.85f, center.y)
+        close()
+    }
+    drawCircle(color = color.copy(alpha = 0.24f), radius = radius * 1.9f, center = center)
+    drawPath(diamond, color = color.copy(alpha = 0.92f))
+    drawPath(diamond, color = coreColor.copy(alpha = 0.65f), style = Stroke(width = (radius * 0.25f).coerceAtLeast(0.8f)))
+    drawCircle(color = coreColor.copy(alpha = 0.92f), radius = (radius * 0.30f).coerceAtLeast(0.8f), center = center)
+}
+
 /**
- * Centered ornamental divider with tapering metallic lines and a luminous diamond sigil.
+ * Centered ornamental divider with dp-scaled tapering metallic lines and a luminous diamond sigil.
  */
 @Composable
 fun RunicDivider(
@@ -170,41 +206,37 @@ fun RunicDivider(
     ) {
         val midY = size.height * 0.5f
         val cx = size.width * 0.5f
+        val gap = 11.dp.toPx()
+        val lineW = 1.1.dp.toPx()
         drawLine(
             brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, color.copy(alpha = 0.78f)),
+                colors = listOf(Color.Transparent, color.copy(alpha = 0.85f)),
                 startX = 0f,
-                endX = cx - 16f,
+                endX = (cx - gap).coerceAtLeast(1f),
             ),
             start = Offset(0f, midY),
-            end = Offset(cx - 16f, midY),
-            strokeWidth = 1.4f,
+            end = Offset((cx - gap).coerceAtLeast(0f), midY),
+            strokeWidth = lineW,
         )
         drawLine(
             brush = Brush.horizontalGradient(
-                colors = listOf(color.copy(alpha = 0.78f), Color.Transparent),
-                startX = cx + 16f,
+                colors = listOf(color.copy(alpha = 0.85f), Color.Transparent),
+                startX = (cx + gap).coerceAtMost(size.width - 1f),
                 endX = size.width,
             ),
-            start = Offset(cx + 16f, midY),
+            start = Offset((cx + gap).coerceAtMost(size.width), midY),
             end = Offset(size.width, midY),
-            strokeWidth = 1.4f,
+            strokeWidth = lineW,
         )
-        val diamond = Path().apply {
-            moveTo(cx, midY - 5f)
-            lineTo(cx + 6f, midY)
-            lineTo(cx, midY + 5f)
-            lineTo(cx - 6f, midY)
-            close()
-        }
-        drawPath(diamond, color = centerColor.copy(alpha = 0.25f))
-        drawPath(diamond, color = centerColor, style = Stroke(width = 1.4f))
-        drawCircle(color = MoonIvory, radius = 1.6f, center = Offset(cx, midY))
+        drawDiamondGem(Offset(cx, midY), radius = 3.8.dp.toPx(), color = centerColor)
+        drawCircle(color = color.copy(alpha = 0.8f), radius = 1.5.dp.toPx(), center = Offset((cx - gap - 4.dp.toPx()).coerceAtLeast(0f), midY))
+        drawCircle(color = color.copy(alpha = 0.8f), radius = 1.5.dp.toPx(), center = Offset((cx + gap + 4.dp.toPx()).coerceAtMost(size.width), midY))
     }
 }
 
 /**
- * Stateful dark fantasy button with press scale, edge sheen, diamond caps, and >= 48.dp touch target.
+ * Stateful dark fantasy pointed plaque button with dp-scaled antique-bronze double bevel,
+ * cyan/gold diamond end-caps, serif typography, and >= 48.dp touch target.
  */
 @Composable
 fun OrnamentalButton(
@@ -226,43 +258,48 @@ fun OrnamentalButton(
         label = "ornamental_btn_scale",
     )
 
-    val (bgStart, bgEnd, borderBase, textCol) = when (variant) {
+    val (bgStart, bgEnd, borderBase, textCol, studColor) = when (variant) {
         OrnamentalButtonVariant.PRIMARY -> listOf(
-            Color(0xFF194B5F),
-            Color(0xFF0E2C3B),
-            EchoCyan.copy(alpha = 0.88f),
+            Color(0xFF194E6E),
+            Color(0xFF0A2436),
+            EchoCyan.copy(alpha = 0.92f),
             MoonIvory,
+            EchoCyan,
         )
         OrnamentalButtonVariant.GOLD -> listOf(
             Color(0xFF5D4424),
-            Color(0xFF332413),
-            EmberGold.copy(alpha = 0.90f),
-            MoonIvory,
+            Color(0xFF2B1D0F),
+            EmberGold.copy(alpha = 0.95f),
+            Color(0xFFF6E7C8),
+            EmberGold,
         )
         OrnamentalButtonVariant.DANGER -> listOf(
             CrimsonDark,
-            Color(0xFF300F17),
-            CrimsonVital.copy(alpha = 0.85f),
+            Color(0xFF2B0C13),
+            CrimsonVital.copy(alpha = 0.90f),
             MoonIvory,
+            CrimsonVital,
         )
         OrnamentalButtonVariant.GHOST -> listOf(
             Color.Transparent,
             Color.Transparent,
-            BronzeBorder.copy(alpha = 0.55f),
+            BronzeBorder.copy(alpha = 0.60f),
             CrackedBone,
+            BronzeBorderBright,
         )
         OrnamentalButtonVariant.SECONDARY -> listOf(
-            Color(0xFF1A2534),
-            Color(0xFF0E1520),
-            if (selected) EchoCyan.copy(alpha = 0.82f) else BronzeBorder,
+            Color(0xFF162130),
+            Color(0xFF0B111A),
+            if (selected) EchoCyan.copy(alpha = 0.90f) else BronzeBorderBright,
             if (selected) EchoCyan else MoonIvory,
+            if (selected) EchoCyan else EmberGold,
         )
     }
 
     val animatedBorder by animateColorAsState(
         targetValue = when {
-            !enabled -> AshGrey.copy(alpha = 0.25f)
-            pressed -> MoonIvory.copy(alpha = 0.92f)
+            !enabled -> AshGrey.copy(alpha = 0.28f)
+            pressed -> MoonIvory.copy(alpha = 0.95f)
             selected -> EchoCyan
             else -> borderBase
         },
@@ -270,44 +307,94 @@ fun OrnamentalButton(
         label = "btn_border",
     )
 
-    val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = modifier
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .scale(scaleAnim)
             .height(height.coerceAtLeast(48.dp))
-            .clip(shape)
-            .background(
-                if (enabled) {
-                    Brush.verticalGradient(listOf(bgStart, bgEnd))
-                } else {
-                    Brush.verticalGradient(listOf(CryptSlate.copy(alpha = 0.45f), AbyssBlack.copy(alpha = 0.45f)))
-                }
-            )
-            .border(if (pressed || selected) 1.5.dp else 1.1.dp, animatedBorder, shape)
             .drawBehind {
-                if (enabled && variant != OrnamentalButtonVariant.GHOST) {
-                    // Subtle top specular bevel
-                    drawLine(
-                        color = MoonIvory.copy(alpha = if (pressed) 0.28f else 0.14f),
-                        start = Offset(10f, 2f),
-                        end = Offset(size.width - 10f, 2f),
-                        strokeWidth = 1.2f,
+                val w = size.width
+                val h = size.height
+                val cy = h * 0.5f
+                val tip = (h * 0.22f).coerceAtMost(11.dp.toPx())
+                val inset = 2.6.dp.toPx()
+
+                val outer = Path().apply {
+                    moveTo(tip, 0.8.dp.toPx())
+                    lineTo(w - tip, 0.8.dp.toPx())
+                    lineTo(w - 1.dp.toPx(), cy)
+                    lineTo(w - tip, h - 0.8.dp.toPx())
+                    lineTo(tip, h - 0.8.dp.toPx())
+                    lineTo(1.dp.toPx(), cy)
+                    close()
+                }
+                val inner = Path().apply {
+                    moveTo(tip + inset * 0.6f, inset)
+                    lineTo(w - tip - inset * 0.6f, inset)
+                    lineTo(w - inset - 1.2.dp.toPx(), cy)
+                    lineTo(w - tip - inset * 0.6f, h - inset)
+                    lineTo(tip + inset * 0.6f, h - inset)
+                    lineTo(inset + 1.2.dp.toPx(), cy)
+                    close()
+                }
+
+                if (enabled && (variant == OrnamentalButtonVariant.PRIMARY || selected)) {
+                    drawPath(
+                        outer,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, EchoCyan.copy(alpha = 0.16f), Color.Transparent)
+                        )
                     )
-                    // Left & right micro diamond studs
-                    val cy = size.height * 0.5f
-                    val stud = animatedBorder.copy(alpha = 0.72f)
-                    drawCircle(stud, radius = 2.0f, center = Offset(8f, cy))
-                    drawCircle(stud, radius = 2.0f, center = Offset(size.width - 8f, cy))
+                }
+
+                if (enabled) {
+                    if (variant != OrnamentalButtonVariant.GHOST) {
+                        drawPath(
+                            outer,
+                            brush = Brush.verticalGradient(listOf(bgStart, bgEnd)),
+                        )
+                    }
+                } else {
+                    drawPath(
+                        outer,
+                        brush = Brush.verticalGradient(
+                            listOf(CryptSlate.copy(alpha = 0.45f), AbyssBlack.copy(alpha = 0.45f))
+                        ),
+                    )
+                }
+
+                drawPath(
+                    outer,
+                    color = animatedBorder,
+                    style = Stroke(width = if (pressed || selected) 1.6.dp.toPx() else 1.2.dp.toPx(), join = StrokeJoin.Miter),
+                )
+
+                if (enabled && variant != OrnamentalButtonVariant.GHOST) {
+                    drawPath(
+                        inner,
+                        color = animatedBorder.copy(alpha = 0.28f),
+                        style = Stroke(width = 0.8.dp.toPx()),
+                    )
+                    // Specular top crest highlight
+                    drawLine(
+                        color = MoonIvory.copy(alpha = if (pressed) 0.30f else 0.18f),
+                        start = Offset(tip + 6.dp.toPx(), inset + 0.5.dp.toPx()),
+                        end = Offset(w - tip - 6.dp.toPx(), inset + 0.5.dp.toPx()),
+                        strokeWidth = 0.9.dp.toPx(),
+                    )
+                    // Left & right micro diamond end studs
+                    val studR = 2.0.dp.toPx()
+                    drawDiamondGem(Offset(tip * 0.72f, cy), studR, studColor.copy(alpha = 0.85f))
+                    drawDiamondGem(Offset(w - tip * 0.72f, cy), studR, studColor.copy(alpha = 0.85f))
                 }
             }
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
-                indication = ripple(color = EchoCyan),
+                indication = ripple(bounded = true, color = EchoCyan),
                 onClick = onClick,
             )
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -320,13 +407,14 @@ fun OrnamentalButton(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge.copy(
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 12.5.sp,
                     fontWeight = if (variant == OrnamentalButtonVariant.PRIMARY || variant == OrnamentalButtonVariant.GOLD) {
                         FontWeight.Bold
                     } else {
                         FontWeight.SemiBold
                     },
-                    letterSpacing = 1.5.sp,
+                    letterSpacing = 1.4.sp,
                 ),
                 color = if (enabled) textCol else AshGrey.copy(alpha = 0.45f),
                 maxLines = 1,
