@@ -1,0 +1,74 @@
+name: Build Android APK (Godot 4)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'godot_project/**'
+      - '.github/workflows/build_android_godot.yml'
+  workflow_dispatch:
+
+jobs:
+  export-android:
+    runs-on: ubuntu-22.04
+    container:
+      image: barichello/godot-ci:4.3
+    env:
+      GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
+      GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+      GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Decode binary assets (base64)
+        run: python3 godot_project/tools/decode_assets.py
+
+      - name: Setup Godot Android settings
+        run: |
+          mkdir -p ~/.config/godot
+          mkdir -p ~/.local/share/godot/export_templates
+          cp -r /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/ || true
+          cp /root/.config/godot/editor_settings-4.3.tres ~/.config/godot/ || true
+          if [ ! -f ~/.config/godot/editor_settings-4.3.tres ]; then
+            cat > ~/.config/godot/editor_settings-4.3.tres <<'EOF'
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/debug_keystore = "/root/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          fi
+          if [ ! -f /root/debug.keystore ]; then
+            /usr/lib/jvm/java-17-openjdk-amd64/bin/keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+          ls -l /root/debug.keystore
+
+      - name: Install Android SDK 34
+        run: |
+          yes | sdkmanager --sdk_root=/usr/lib/android-sdk --licenses || true
+          sdkmanager --sdk_root=/usr/lib/android-sdk "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Import project resources
+        run: godot --headless --path godot_project --import || true
+
+      - name: Self test gameplay
+        run: |
+          timeout 90 godot --headless --path godot_project res://scenes/world/forest.tscn -- --echoes-test | tee /tmp/selftest.log
+          grep -q ECHOES_SELF_TEST_PASS /tmp/selftest.log
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build/android
+          cd godot_project
+          godot --headless --verbose --export-debug "Android" ../build/android/echoes-of-the-forgotten-debug.apk
+          ls -lh ../build/android/echoes-of-the-forgotten-debug.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: echoes-of-the-forgotten-apk
+          path: build/android/echoes-of-the-forgotten-debug.apk
