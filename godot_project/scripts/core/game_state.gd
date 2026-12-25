@@ -43,6 +43,8 @@ var shade_pos: Vector2 = Vector2.ZERO
 var shade_echo_held: float = 0.0
 
 # Memory Reality Shift (temporarily reveals ethereal bridges)
+var _mods_cache: Dictionary = {}
+var _mods_dirty: bool = true
 var memory_shift_timer: float = 0.0
 var memory_shift_duration: float = GameCatalog.BASE_MEMORY_SHIFT_DURATION
 
@@ -87,8 +89,16 @@ func trigger_memory_shift() -> void:
 	memory_shift_timer = memory_shift_duration
 	memory_shift_changed.emit(true, memory_shift_timer, memory_shift_duration)
 
+func _ready() -> void:
+	state_changed.connect(func() -> void: _mods_dirty = true)
+
 func get_modifiers() -> Dictionary:
-	return GameCatalog.compute_modifiers(equipped_weapon, equipped_relics, unlocked_skills)
+	# Cached: called every physics frame by the player; recomputing allocates
+	# a fresh Dictionary and walks relics/skills each time.
+	if _mods_dirty or _mods_cache.is_empty():
+		_mods_cache = GameCatalog.compute_modifiers(equipped_weapon, equipped_relics, unlocked_skills)
+		_mods_dirty = false
+	return _mods_cache
 
 func get_max_hp() -> float:
 	return BASE_MAX_HP + float(get_modifiers()["max_hp_bonus"])

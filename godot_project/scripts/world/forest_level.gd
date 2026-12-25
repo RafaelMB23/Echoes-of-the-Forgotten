@@ -67,14 +67,21 @@ func _process(delta: float) -> void:
 		_check_boss_triggers()
 		_update_interact_prompt()
 		if camera != null:
-			var look: Vector2 = Vector2(float(player.facing) * 105.0, -96.0)
-			var target_pos: Vector2 = player.global_position + look
-			camera.global_position = camera.global_position.lerp(target_pos, clampf(delta * 6.5, 0.0, 1.0))
+			# Lookahead follows facing + velocity; vertical lead when falling fast.
+			var look_x: float = float(player.facing) * 92.0 + clampf(player.velocity.x * 0.16, -58.0, 58.0)
+			var look_y: float = -96.0 + clampf(player.velocity.y * 0.10, -34.0, 72.0)
+			var target_pos: Vector2 = player.global_position + Vector2(look_x, look_y)
+			var blend: float = 1.0 - exp(-6.0 * delta)
+			camera.global_position = camera.global_position.lerp(target_pos, blend)
 			if _shake_timer > 0.0:
 				_shake_timer -= delta
-				camera.offset = Vector2(randf_range(-_shake_intensity, _shake_intensity), randf_range(-_shake_intensity, _shake_intensity))
+				var decay: float = clampf(_shake_timer / 0.20, 0.0, 1.0)
+				var amp: float = _shake_intensity * decay * decay
+				camera.offset = Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
+				if _shake_timer <= 0.0:
+					_shake_intensity = 0.0
 			else:
-				camera.offset = Vector2.ZERO
+				camera.offset = camera.offset.lerp(Vector2.ZERO, 1.0 - exp(-18.0 * delta))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -127,6 +134,36 @@ func _build_biome_parallax() -> void:
 		pl.add_child(sp)
 		pbg.add_child(pl)
 
+	# Foreground silhouette layer: dark branches/rocks drifting faster than the
+	# world sells depth (classic hand-painted metroidvania framing).
+	var fg := ParallaxBackground.new()
+	fg.layer = 6
+	add_child(fg)
+	var fg_layer := ParallaxLayer.new()
+	fg_layer.motion_scale = Vector2(1.22, 0.0)  # y anchored: silhouettes frame top/bottom, never cover gameplay
+	fg_layer.motion_mirroring = Vector2(1600, 0)
+	fg.add_child(fg_layer)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210
+	for i: int in range(14):
+		var rock := Polygon2D.new()
+		var bx: float = float(i) * 118.0 + rng.randf_range(-24.0, 24.0)
+		var bh: float = rng.randf_range(34.0, 84.0)
+		rock.polygon = PackedVector2Array([
+			Vector2(bx - 70, 760), Vector2(bx - 26, 760 - bh),
+			Vector2(bx + 8, 760 - bh * 0.72), Vector2(bx + 58, 760)])
+		rock.color = Color(0.008, 0.014, 0.035, 0.72)
+		fg_layer.add_child(rock)
+	for i: int in range(9):
+		var branch := Polygon2D.new()
+		var bx2: float = float(i) * 185.0 + rng.randf_range(-30.0, 30.0)
+		branch.polygon = PackedVector2Array([
+			Vector2(bx2 - 90, -30), Vector2(bx2 + 120, -30),
+			Vector2(bx2 + 30, rng.randf_range(38.0, 96.0)),
+			Vector2(bx2 - 18, rng.randf_range(20.0, 54.0))])
+		branch.color = Color(0.008, 0.014, 0.035, 0.80)
+		fg_layer.add_child(branch)
+
 func _update_biome_backdrop(zone_id: String) -> void:
 	var path: String = "res://assets/environments/forest_far.jpg"
 	match zone_id:
@@ -140,7 +177,11 @@ func _update_biome_backdrop(zone_id: String) -> void:
 			path = "res://assets/environments/stage_far_woods.jpg"
 	if path != _current_biome_tex and ResourceLoader.exists(path):
 		_current_biome_tex = path
-		_biome_bg.texture = load(path)
+		var new_tex: Texture2D = load(path)
+		var tw: Tween = create_tween()
+		tw.tween_property(_biome_bg, "modulate:a", 0.25, 0.45)
+		tw.tween_callback(func() -> void: _biome_bg.texture = new_tex)
+		tw.tween_property(_biome_bg, "modulate:a", 1.0, 0.65)
 
 func _build_atmosphere() -> void:
 	_ambient_tint = CanvasModulate.new()
@@ -165,6 +206,47 @@ func _build_atmosphere() -> void:
 	spores.lifetime = 8.0
 	spores.position = Vector2(WorldData.WORLD_WIDTH * 0.5, 560)
 	add_child(spores)
+
+	# Drifting fog bands + vignette (screen-space, cheap gradient textures).
+	var fog_layer := CanvasLayer.new()
+	fog_layer.layer = 5
+	add_child(fog_layer)
+	for band: Array in [[0.62, 0.10], [0.82, 0.16]]:
+		var grad := Gradient.new()
+		grad.set_color(0, Color(0.55, 0.72, 0.95, 0.0))
+		grad.set_color(1, Color(0.55, 0.72, 0.95, float(band[1])))
+		var gtex := GradientTexture2D.new()
+		gtex.gradient = grad
+		gtex.fill = GradientTexture2D.FILL_LINEAR
+		gtex.fill_from = Vector2(0.5, 0.0)
+		gtex.fill_to = Vector2(0.5, 1.0)
+		gtex.width = 64
+		gtex.height = 256
+		var fog := TextureRect.new()
+		fog.texture = gtex
+		fog.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fog.stretch_mode = TextureRect.STRETCH_SCALE
+		fog.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fog.anchor_top = float(band[0])
+		fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fog_layer.add_child(fog)
+	var vgrad := Gradient.new()
+	vgrad.set_color(0, Color(0, 0, 0, 0.0))
+	vgrad.set_color(1, Color(0.004, 0.008, 0.025, 0.52))
+	var vtex := GradientTexture2D.new()
+	vtex.gradient = vgrad
+	vtex.fill = GradientTexture2D.FILL_RADIAL
+	vtex.fill_from = Vector2(0.5, 0.46)
+	vtex.fill_to = Vector2(0.98, 0.46)
+	vtex.width = 512
+	vtex.height = 288
+	var vignette := TextureRect.new()
+	vignette.texture = vtex
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fog_layer.add_child(vignette)
 
 # ---------- World Geometry ----------
 

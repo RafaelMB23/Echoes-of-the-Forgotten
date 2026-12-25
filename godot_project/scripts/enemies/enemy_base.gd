@@ -37,6 +37,9 @@ var _timer: float = 0.0
 var _anim_time: float = 0.0
 var _hit_done: bool = false
 var _shot_fired: bool = false
+var _flash_timer: float = 0.0
+var _poise: float = 0.0
+var _telegraph_ring: Polygon2D
 
 func configure(p_kind: String, p_min_x: float, p_max_x: float) -> void:
 	kind = p_kind
@@ -157,6 +160,17 @@ func _ready() -> void:
 		_sprite.modulate = Color(0.88, 0.74, 1.0)
 	add_child(_sprite)
 
+	var eshadow := Polygon2D.new()
+	var epts := PackedVector2Array()
+	for i: int in range(18):
+		var ea: float = TAU * float(i) / 18.0
+		epts.append(Vector2(cos(ea) * body_size.x * 0.52, sin(ea) * 7.0))
+	eshadow.polygon = epts
+	eshadow.color = Color(0, 0, 0, 0.40)
+	eshadow.position = Vector2(0, -3)
+	eshadow.z_index = -1
+	add_child(eshadow)
+
 	var col := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(body_size.x * 0.75, body_size.y * 0.9)
@@ -174,6 +188,17 @@ func _ready() -> void:
 	hshape.position = Vector2(0, -body_size.y * 0.5)
 	_hurtbox.add_child(hshape)
 	add_child(_hurtbox)
+
+	_telegraph_ring = Polygon2D.new()
+	var ring_pts := PackedVector2Array()
+	for i: int in range(24):
+		var a: float = TAU * float(i) / 24.0
+		ring_pts.append(Vector2(cos(a), sin(a)) * 46.0)
+	_telegraph_ring.polygon = ring_pts
+	_telegraph_ring.color = Color(1.0, 0.78, 0.30, 0.35)
+	_telegraph_ring.position = Vector2(0, -body_size.y * 0.5)
+	_telegraph_ring.visible = false
+	add_child(_telegraph_ring)
 
 	# Compact diegetic health bar (shown after taking damage)
 	_hp_bar_bg = ColorRect.new()
@@ -195,6 +220,16 @@ func _load_tex(key: String, path: String) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	# Performance: distant patrol enemies tick at a reduced rate.
+	if target != null and state == State.PATROL and absf(target.global_position.x - global_position.x) > 1500.0:
+		if Engine.get_physics_frames() % 4 != 0:
+			return
+		delta *= 4.0
+	if _flash_timer > 0.0:
+		_flash_timer -= delta
+		if _flash_timer <= 0.0 and state != State.PREPARE:
+			_restore_tint()
+	_poise = maxf(0.0, _poise - 26.0 * delta)
 	_anim_time += delta
 	_timer -= delta
 	if is_flying:
@@ -237,12 +272,17 @@ func _physics_process(delta: float) -> void:
 				state = State.PATROL
 		State.PREPARE:
 			velocity.x = 0.0
+			_telegraph_ring.visible = true
+			var tp: float = 1.0 - clampf(_timer / maxf(telegraph_sec, 0.01), 0.0, 1.0)
+			_telegraph_ring.scale = Vector2.ONE * lerpf(1.35, 0.72, tp)
+			_telegraph_ring.color.a = lerpf(0.16, 0.55, tp)
 			_set_pose("guard" if _textures.has("guard") else "idle")
 			# Golden telegraph glint indicates parryable strike!
 			_sprite.modulate = Color(1.6, 1.35, 0.55) if int(_anim_time * 16.0) % 2 == 0 else Color(1.4, 0.85, 0.75)
 			if _timer <= 0.0:
 				state = State.ATTACK
 				_timer = attack_sec
+				_telegraph_ring.visible = false
 				_restore_tint()
 		State.ATTACK:
 			_set_pose("attack")
@@ -309,14 +349,21 @@ func take_hit(amount: float, from_x: float, heavy: bool = false) -> void:
 	if state == State.DEAD:
 		return
 	if health.take_damage(amount):
-		state = State.HURT
-		_timer = 0.42 if heavy else 0.28
+		# Poise: light hits don't cancel a telegraphed strike; heavy hits and
+		# accumulated pressure break it, rewarding aggressive play.
+		_poise += 55.0 if heavy else 24.0
+		var interrupted: bool = state != State.PREPARE or _poise >= 70.0
+		if interrupted:
+			state = State.HURT
+			_timer = 0.42 if heavy else 0.28
+			_telegraph_ring.visible = false
+			if _poise >= 70.0:
+				_poise = 0.0
+				_timer = 0.62
 		velocity.x = signf(global_position.x - from_x) * (340.0 if heavy else 235.0)
 		AudioManager.play("hit", 2.0 if heavy else 0.0, 0.10)
 		_sprite.modulate = Color(2.2, 2.2, 2.2)
-		await get_tree().create_timer(0.09).timeout
-		if is_instance_valid(_sprite) and state != State.DEAD:
-			_restore_tint()
+		_flash_timer = 0.09
 
 func _on_died() -> void:
 	state = State.DEAD

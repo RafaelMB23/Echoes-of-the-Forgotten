@@ -49,6 +49,10 @@ const PULSE_DAMAGE: float = 42.0
 const MAX_ENERGY: float = 100.0
 const BASE_ECHO_REGEN: float = 5.5
 const HURT_INVULN: float = 0.92
+const FALL_GRAVITY_MULT: float = 1.38
+const APEX_GRAVITY_MULT: float = 0.52
+const APEX_VY_WINDOW: float = 95.0
+const ACTION_BUFFER_TIME: float = 0.13
 
 var health: HealthComponent
 var energy: float = MAX_ENERGY
@@ -91,6 +95,12 @@ var _was_on_floor: bool = false
 var _prev_vy: float = 0.0
 var _hitstop_active: bool = false
 var _is_dead: bool = false
+var _dash_buffer: float = 0.0
+var _attack_buffer: float = 0.0
+var _energy_emit_timer: float = 0.0
+var _last_energy_emitted: float = -1.0
+# Pooled FX (ghosts + burst dots): no node/Tween allocation during gameplay.
+var _fx_pool: Array[Dictionary] = []
 
 # Visual nodes
 var _sprite: Sprite2D
@@ -174,6 +184,36 @@ func _ready() -> void:
 	_heal_aura.visible = false
 	add_child(_heal_aura)
 
+	# Contact shadow grounds the sprite; lantern light carves the hero out of
+	# the dark background without touching sprite art.
+	var shadow := Polygon2D.new()
+	var spts := PackedVector2Array()
+	for i: int in range(20):
+		var sa: float = TAU * float(i) / 20.0
+		spts.append(Vector2(cos(sa) * 34.0, sin(sa) * 8.0))
+	shadow.polygon = spts
+	shadow.color = Color(0, 0, 0, 0.42)
+	shadow.position = Vector2(0, -3)
+	shadow.z_index = -1
+	add_child(shadow)
+	var lgrad := Gradient.new()
+	lgrad.set_color(0, Color(1.0, 0.86, 0.58, 0.55))
+	lgrad.set_color(1, Color(1.0, 0.86, 0.58, 0.0))
+	var ltex := GradientTexture2D.new()
+	ltex.gradient = lgrad
+	ltex.fill = GradientTexture2D.FILL_RADIAL
+	ltex.fill_from = Vector2(0.5, 0.5)
+	ltex.fill_to = Vector2(1.0, 0.5)
+	ltex.width = 256
+	ltex.height = 256
+	var lantern := PointLight2D.new()
+	lantern.texture = ltex
+	lantern.energy = 0.85
+	lantern.texture_scale = 2.6
+	lantern.position = Vector2(0, -58)
+	lantern.blend_mode = Light2D.BLEND_MODE_ADD
+	add_child(lantern)
+
 	health_changed.emit(health.current_health, health.max_health)
 	energy_changed.emit(energy, MAX_ENERGY)
 
@@ -217,6 +257,15 @@ func _physics_process(delta: float) -> void:
 	_hurt_timer = maxf(0.0, _hurt_timer - delta)
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
 	_drop_through_timer = maxf(0.0, _drop_through_timer - delta)
+	_dash_buffer = maxf(0.0, _dash_buffer - delta)
+	_attack_buffer = maxf(0.0, _attack_buffer - delta)
+	_update_fx_pool(delta)
+	if _dash_buffer > 0.0 and _dash_cooldown <= 0.0 and _dash_timer <= 0.0:
+		_dash_buffer = 0.0
+		press_dash()
+	if _attack_buffer > 0.0 and _attack_cooldown <= 0.0 and _dash_timer <= 0.0:
+		_attack_buffer = 0.0
+		press_attack()
 
 	if _combo_timer <= 0.0:
 		_combo_step = 0
@@ -280,7 +329,13 @@ func _physics_process(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, decel * delta)
 
 		if not on_floor:
-			velocity.y += GRAVITY * delta
+			# Snappier arc: float briefly at the apex, fall decisively after it.
+			var g_mult: float = 1.0
+			if velocity.y > 40.0:
+				g_mult = FALL_GRAVITY_MULT
+			elif _jump_held and absf(velocity.y) < APEX_VY_WINDOW:
+				g_mult = APEX_GRAVITY_MULT
+			velocity.y += GRAVITY * g_mult * delta
 			var max_fall: float = WALL_SLIDE_MAX_SPEED if _is_wall_sliding else MAX_FALL_SPEED
 			if velocity.y > max_fall:
 				velocity.y = max_fall
@@ -325,6 +380,8 @@ func _physics_process(delta: float) -> void:
 		if _step_timer <= 0.0:
 			_step_timer = 0.24 if absf(velocity.x) > 250.0 else 0.34
 			AudioManager.play("step", -10.0, 0.12)
+			if absf(velocity.x) > 250.0:
+				_spawn_burst(global_position + Vector2(-float(facing) * 10.0, -2.0), Color(0.70, 0.78, 0.88, 0.35), 2)
 	else:
 		_step_timer = 0.08
 
@@ -336,7 +393,11 @@ func _physics_process(delta: float) -> void:
 	var regen: float = BASE_ECHO_REGEN * float(mods["echo_regen_mult"])
 	if energy < MAX_ENERGY:
 		energy = minf(MAX_ENERGY, energy + regen * delta)
-		energy_changed.emit(energy, MAX_ENERGY)
+		_energy_emit_timer -= delta
+		if _energy_emit_timer <= 0.0 or absf(energy - _last_energy_emitted) >= 2.0:
+			_energy_emit_timer = 0.12
+			_last_energy_emitted = energy
+			energy_changed.emit(energy, MAX_ENERGY)
 
 	# Pit safety respawn
 	if global_position.y > WorldData.WORLD_HEIGHT + 160.0:
@@ -446,6 +507,7 @@ func press_dash() -> void:
 		FloatingText.spawn(get_parent(), global_position + Vector2(0, -100), "Requer Passo Espectral" if GameState.language == "pt" else "Requires Spectral Dash", UiTheme.CYAN, 15)
 		return
 	if _dash_cooldown > 0.0 or _dash_timer > 0.0:
+		_dash_buffer = ACTION_BUFFER_TIME
 		return
 	if not is_on_floor() and not _can_air_dash:
 		return
@@ -460,6 +522,7 @@ func press_dash() -> void:
 
 func press_attack() -> void:
 	if _attack_cooldown > 0.0 or _dash_timer > 0.0:
+		_attack_buffer = ACTION_BUFFER_TIME
 		return
 	var vert: float = _read_vertical()
 	if not is_on_floor() and vert > 0.5:
@@ -703,34 +766,82 @@ func respawn_at_checkpoint() -> void:
 	_invuln_timer = 1.2
 	_hurt_timer = 0.0
 
+func _fx_acquire() -> Dictionary:
+	for entry: Dictionary in _fx_pool:
+		if not bool(entry["active"]):
+			entry["active"] = true
+			return entry
+	if _fx_pool.size() >= 72:
+		return {}
+	var node := Polygon2D.new()
+	node.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(0, -4), Vector2(4, 0), Vector2(0, 4)])
+	node.z_index = 4
+	get_parent().add_child(node)
+	var ghost := Sprite2D.new()
+	ghost.z_index = 3
+	ghost.visible = false
+	get_parent().add_child(ghost)
+	var created: Dictionary = {"active": true, "dot": node, "ghost": ghost,
+		"vel": Vector2.ZERO, "life": 0.0, "max_life": 0.3, "is_ghost": false}
+	_fx_pool.append(created)
+	return created
+
+func _update_fx_pool(delta: float) -> void:
+	for entry: Dictionary in _fx_pool:
+		if not bool(entry["active"]):
+			continue
+		entry["life"] = float(entry["life"]) - delta
+		var frac: float = clampf(float(entry["life"]) / maxf(float(entry["max_life"]), 0.01), 0.0, 1.0)
+		if bool(entry["is_ghost"]):
+			var g: Sprite2D = entry["ghost"]
+			g.modulate.a = frac * 0.5
+			if float(entry["life"]) <= 0.0:
+				g.visible = false
+				entry["active"] = false
+		else:
+			var d: Polygon2D = entry["dot"]
+			d.global_position += (entry["vel"] as Vector2) * delta
+			entry["vel"] = (entry["vel"] as Vector2).lerp(Vector2(0, 60.0), delta * 4.0)
+			d.modulate.a = frac
+			if float(entry["life"]) <= 0.0:
+				d.visible = false
+				entry["active"] = false
+
 func _spawn_ghost(tint: Color) -> void:
 	if _sprite == null or get_parent() == null:
 		return
-	var ghost := Sprite2D.new()
+	var entry: Dictionary = _fx_acquire()
+	if entry.is_empty():
+		return
+	var ghost: Sprite2D = entry["ghost"]
+	(entry["dot"] as Polygon2D).visible = false
 	ghost.texture = _sprite.texture
 	ghost.scale = _sprite.scale
 	ghost.flip_h = _sprite.flip_h
 	ghost.modulate = tint
 	ghost.global_position = _sprite.global_position
-	get_parent().add_child(ghost)
-	var tw: Tween = ghost.create_tween()
-	tw.tween_property(ghost, "modulate:a", 0.0, 0.30)
-	tw.tween_callback(ghost.queue_free)
+	ghost.visible = true
+	entry["is_ghost"] = true
+	entry["life"] = 0.30
+	entry["max_life"] = 0.30
 
 func _spawn_burst(pos: Vector2, color: Color, count: int) -> void:
 	if get_parent() == null:
 		return
 	for i: int in range(count):
-		var dot := Polygon2D.new()
-		dot.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(0, -4), Vector2(4, 0), Vector2(0, 4)])
+		var entry: Dictionary = _fx_acquire()
+		if entry.is_empty():
+			return
+		var dot: Polygon2D = entry["dot"]
+		(entry["ghost"] as Sprite2D).visible = false
 		dot.color = color
+		dot.modulate = Color.WHITE
 		dot.global_position = pos
-		get_parent().add_child(dot)
-		var dir: Vector2 = Vector2(randf_range(-1.0, 1.0), randf_range(-1.2, 0.2)).normalized() * randf_range(35.0, 95.0)
-		var tw: Tween = dot.create_tween()
-		tw.tween_property(dot, "global_position", pos + dir, 0.30)
-		tw.parallel().tween_property(dot, "modulate:a", 0.0, 0.30)
-		tw.tween_callback(dot.queue_free)
+		dot.visible = true
+		entry["is_ghost"] = false
+		entry["vel"] = Vector2(randf_range(-1.0, 1.0), randf_range(-1.2, 0.2)).normalized() * randf_range(35.0, 110.0)
+		entry["life"] = 0.32
+		entry["max_life"] = 0.32
 
 func _update_pose(_axis: float) -> void:
 	var pose: String = "idle"

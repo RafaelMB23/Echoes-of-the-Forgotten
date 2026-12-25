@@ -69,6 +69,12 @@ class BarMask:
 		if ghost_end < w - 0.5:
 			draw_rect(Rect2(ghost_end, 0, w - ghost_end, h), Color(0.012, 0.025, 0.06, 0.93))
 			draw_rect(Rect2(ghost_end, 0, w - ghost_end, 3), Color(0, 0, 0, 0.55))
+		# Segment ticks every 20 HP/energy + top shine for a carved-gem feel.
+		var segments: int = maxi(1, int(round(max_value / 20.0)))
+		for s: int in range(1, segments):
+			var tx: float = w * float(s) / float(segments)
+			draw_rect(Rect2(tx - 1.0, 2, 2, h - 4), Color(0.01, 0.02, 0.05, 0.55))
+		draw_rect(Rect2(0, 1, fill_end, 3), Color(1, 1, 1, 0.20))
 		if frac > 0.001 and frac < 0.999:
 			var a: float = 0.55
 			if pulse_low and frac < 0.3:
