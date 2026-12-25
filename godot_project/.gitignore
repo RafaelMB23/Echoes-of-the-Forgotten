@@ -1,6 +1,18 @@
-# Assets binarios sao restaurados de assets_b64/ via tools/decode_assets.py
+# Assets binarios restaurados de assets_b64/ via tools/decode_assets.py
 assets/**/*.png
 assets/**/*.jpg
+assets/**/*.jpeg
 assets/**/*.wav
+assets/**/*.ttf
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
 .godot/
 *.import
+build/
+*.apk
+*.aab
+*.pck
+*.keystore
+.env
+.DS_Store
