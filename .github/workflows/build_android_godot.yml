@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install python3
-          run: apt-get update && apt-get install -y python3
+        run: apt-get update && apt-get install -y python3
     - name: Decode binary assets (base64)
         run: python3 godot_project/tools/decode_assets.py
 
