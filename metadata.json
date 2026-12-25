@@ -1,6 +1,0 @@
-{
-  "name": "Echoes of the Forgotten",
-  "description": "Metroidvania 2.5D de fantasia sombria — Etapa A: Fundação, física de precisão, The Warden, parallax atmosférico e controles mobile.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
