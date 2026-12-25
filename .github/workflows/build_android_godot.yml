@@ -23,7 +23,7 @@ jobs:
 
       - name: Install python3
           run: apt-get update && apt-get install -y python3
-    - - name: Decode binary assets (base64)
+    - name: Decode binary assets (base64)
         run: python3 godot_project/tools/decode_assets.py
 
       - name: Setup Godot Android settings
